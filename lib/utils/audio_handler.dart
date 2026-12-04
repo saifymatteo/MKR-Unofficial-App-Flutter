@@ -67,6 +67,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
   }
 
   Future<bool> _tryEach(RadioSource first) async {
+    final failed = <String>[];
     for (final source in failoverOrder(radioSources, first)) {
       customState.add(source);
       try {
@@ -74,6 +75,11 @@ class AudioPlayerHandler extends BaseAudioHandler {
         _source = source;
         _hasSource = true;
         debugPrint('Radio source: ${source.name}');
+        if (failed.isNotEmpty) {
+          customEvent.add(
+            '${failed.join(', ')} unavailable. Playing from ${source.label}.',
+          );
+        }
         playbackState.add(
           playbackState.value.copyWith(
             processingState: AudioProcessingState.ready,
@@ -82,11 +88,14 @@ class AudioPlayerHandler extends BaseAudioHandler {
         return true;
       } on PlayerException catch (e) {
         debugPrint('PlayerException (${source.name}): $e');
+        failed.add(source.label);
       } on PlayerInterruptedException catch (e) {
         debugPrint('PlayerInterruptedException (${source.name}): $e');
+        failed.add(source.label);
       }
     }
     _hasSource = false;
+    customEvent.add('No stream source is reachable. Tap Play to try again.');
     playbackState.add(
       playbackState.value.copyWith(
         playing: false,

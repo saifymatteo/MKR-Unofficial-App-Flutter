@@ -13,10 +13,26 @@ import 'dart:io';
 
 late AudioHandler _audioHandler;
 
+/// Shows stream errors from the audio handler as a SnackBar on any screen.
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+void _showMessage(Object? message) {
+  final messenger = _messengerKey.currentState;
+  if (messenger == null) {
+    // The app is not on screen yet (startup): retry after the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showMessage(message));
+    return;
+  }
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text('$message')));
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final playerHandler = AudioPlayerHandler();
+  playerHandler.customEvent.listen(_showMessage);
   await playerHandler.initialisePlayer();
 
   _audioHandler = await AudioService.init(
@@ -79,6 +95,7 @@ class MyApp extends StatelessWidget {
       ),
       initial: savedTheme ?? AdaptiveThemeMode.light,
       builder: (lightTheme, darkTheme) => MaterialApp(
+        scaffoldMessengerKey: _messengerKey,
         title: 'MyKampus Radio Unofficial',
         theme: lightTheme,
         darkTheme: darkTheme,
