@@ -28,10 +28,18 @@ class SettingScreen extends StatelessWidget {
         // Keep the settings readable on wide screens.
         constraints: const BoxConstraints(maxWidth: 480),
         child: Theme(
-          // No hover tint on the rows; taps still show a ripple.
-          data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
+          // No hover tint on the rows; taps show a rounded ripple.
+          data: Theme.of(context).copyWith(
+            hoverColor: Colors.transparent,
+            listTileTheme: ListTileThemeData(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
           child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            // Side gap so the rounded ripple does not touch the screen edge.
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
             children: [
               _SectionHeader(l10n.sectionAppearance),
               ValueListenableBuilder(
