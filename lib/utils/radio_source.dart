@@ -27,7 +27,7 @@ const radioSources = [inHouseSource, fastcastSource];
 /// Old host. Fallback while MKR moves to its own server.
 const fastcastSource = RadioSource(
   name: 'fastcast',
-  label: 'Fastcast',
+  label: 'FastCast',
   streamUrl: 'https://usa10.fastcast4u.com/voicespl',
   metadataUrl: 'https://usa10.fastcast4u.com:3840/api/v2/history/?limit=1&offset=0&server=1',
   parse: parseFastcast,

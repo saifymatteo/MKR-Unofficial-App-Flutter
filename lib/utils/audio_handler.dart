@@ -68,11 +68,11 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
   Future<bool> _tryEach(RadioSource first) async {
     for (final source in failoverOrder(radioSources, first)) {
+      customState.add(source);
       try {
         await audioPlayer.setUrl(source.streamUrl);
         _source = source;
         _hasSource = true;
-        customState.add(source);
         debugPrint('Radio source: ${source.name}');
         playbackState.add(
           playbackState.value.copyWith(
@@ -121,11 +121,10 @@ class AudioPlayerHandler extends BaseAudioHandler {
     );
   }
 
-  /// The user asked for the next source. Remember it, and keep playing.
-  Future<void> switchSource() async {
-    if (_busy) return;
+  /// The user picked [next] in Settings. Remember it, and keep playing.
+  Future<void> setSource(RadioSource next) async {
+    if (_busy || next == _source) return;
     final wasPlaying = playbackState.value.playing;
-    final next = nextSource(radioSources, _source);
     await SharedPreferencesAsync().setString(_sourceKey, next.name);
     await audioPlayer.stop();
     if (await _loadFrom(next)) {
@@ -139,7 +138,9 @@ class AudioPlayerHandler extends BaseAudioHandler {
     String name, [
     Map<String, dynamic>? extras,
   ]) async {
-    if (name == 'switchSource') await switchSource();
+    if (name != 'setSource') return;
+    final source = radioSources.where((s) => s.name == extras?['name']);
+    if (source.isNotEmpty) await setSource(source.first);
   }
 
   Future<void> _updateMetadata() async {

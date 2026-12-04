@@ -36,11 +36,11 @@ class MainScreen extends StatelessWidget {
               snapshot.data?.processingState ?? AudioProcessingState.idle;
 
           final statusAudio = switch (processingState) {
-            AudioProcessingState.loading => 'Audio: Loading',
-            AudioProcessingState.ready => 'Audio: Ready',
-            AudioProcessingState.idle => 'Audio: Idle',
-            AudioProcessingState.buffering => 'Audio: Buffering',
-            _ => 'Audio: Error',
+            AudioProcessingState.loading => 'Loading',
+            AudioProcessingState.ready => 'Ready',
+            AudioProcessingState.idle => 'Idle',
+            AudioProcessingState.buffering => 'Buffering',
+            _ => 'Error',
           };
 
           return Padding(
@@ -48,40 +48,41 @@ class MainScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (processingState == AudioProcessingState.loading)
-                      LoadingAnimationWidget.staggeredDotsWave(
-                        color: kMKRColorMain,
-                        size: 60,
-                      )
-                    else
-                      FloatingActionButton.extended(
-                        onPressed: () {
-                          if (playing) {
-                            audioHandler.pause();
-                            debugPrint('Audio is pause');
-                          } else {
-                            audioHandler.play();
-                            debugPrint('Audio is playing');
-                          }
-                        },
-                        backgroundColor: kMKRColorMain,
-                        label: Text(isPlaying),
-                        icon: playing
-                            ? const Icon(Icons.pause_rounded)
-                            : const Icon(Icons.play_arrow_rounded),
-                      ),
-                    const SizedBox(width: 12),
-                    _SourceButton(audioHandler: audioHandler),
-                  ],
-                ),
+                if (processingState == AudioProcessingState.loading)
+                  LoadingAnimationWidget.staggeredDotsWave(
+                    color: kMKRColorMain,
+                    size: 60,
+                  )
+                else
+                  FloatingActionButton.extended(
+                    onPressed: () {
+                      if (playing) {
+                        audioHandler.pause();
+                        debugPrint('Audio is pause');
+                      } else {
+                        audioHandler.play();
+                        debugPrint('Audio is playing');
+                      }
+                    },
+                    backgroundColor: kMKRColorMain,
+                    label: Text(isPlaying),
+                    icon: playing
+                        ? const Icon(Icons.pause_rounded)
+                        : const Icon(Icons.play_arrow_rounded),
+                  ),
                 const SizedBox(height: 10),
-                Text(
-                  statusAudio,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: Colors.grey[400]),
+                StreamBuilder<dynamic>(
+                  stream: audioHandler.customState,
+                  builder: (context, source) {
+                    final name = source.data is RadioSource
+                        ? (source.data as RadioSource).label
+                        : 'Audio';
+                    return Text(
+                      '$name: $statusAudio',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 10, color: Colors.grey[400]),
+                    );
+                  },
                 ),
               ],
             ),
@@ -97,38 +98,14 @@ class MainScreen extends StatelessWidget {
               Screen.home => (context) => ListenNowScreen(
                 audioHandler: audioHandler,
               ),
-              Screen.settingsScreen => (context) => SettingScreen(),
+              Screen.settingsScreen => (context) => SettingScreen(
+                audioHandler: audioHandler,
+              ),
               _ => (context) => const ErrorScreen(),
             },
           );
         },
       ),
-    );
-  }
-}
-
-/// Shows the current radio source; tap to switch to the next one.
-class _SourceButton extends StatelessWidget {
-  const _SourceButton({required this.audioHandler});
-
-  final AudioHandler audioHandler;
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<dynamic>(
-      stream: audioHandler.customState,
-      builder: (context, snapshot) {
-        final source = snapshot.data;
-        final label = source is RadioSource ? source.label : '…';
-        return Tooltip(
-          message: 'Tukar server radio',
-          child: OutlinedButton.icon(
-            onPressed: () => audioHandler.customAction('switchSource'),
-            icon: const Icon(Icons.swap_horiz_rounded),
-            label: Text(label),
-          ),
-        );
-      },
     );
   }
 }
