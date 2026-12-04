@@ -126,43 +126,82 @@ class _MenuRow<T> extends StatelessWidget {
   final Map<T, String> options;
   final ValueChanged<T> onSelected;
 
-  @override
-  Widget build(BuildContext context) {
-    return MenuAnchor(
-      alignmentOffset: const Offset(-16, 0),
-      menuChildren: [
+  /// Opens the menu under the value, right-aligned to the dropdown arrow.
+  Future<void> _open(BuildContext valueContext) async {
+    final box = valueContext.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(valueContext).context.findRenderObject()! as RenderBox;
+    final topLeft = box.localToGlobal(
+      Offset(0, box.size.height),
+      ancestor: overlay,
+    );
+    final rect = topLeft & Size(box.size.width, 0);
+    final picked = await showMenu<_Pick<T>>(
+      context: valueContext,
+      // The value sits nearer the right edge, so Flutter aligns the menu's
+      // right edge with the value's right edge.
+      position: RelativeRect.fromRect(rect, Offset.zero & overlay.size),
+      items: [
         for (final MapEntry(:key, value: label) in options.entries)
-          MenuItemButton(
-            leadingIcon: Icon(
-              Icons.check,
-              color: key == value ? kMKRColorMain : Colors.transparent,
+          PopupMenuItem(
+            value: _Pick(key),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(child: Text(label, textAlign: TextAlign.end)),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.check,
+                  size: 18,
+                  color: key == value ? kMKRColorMain : Colors.transparent,
+                ),
+              ],
             ),
-            onPressed: () => onSelected(key),
-            child: Text(label),
           ),
       ],
-      builder: (context, controller, _) => ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        trailing: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 160),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  options[value] ?? '…',
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: kMKRColorMain),
+    );
+    if (picked != null) onSelected(picked.value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Builder(
+      builder: (rowContext) {
+        late BuildContext valueContext;
+        return ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          trailing: Builder(
+            builder: (context) {
+              valueContext = context;
+              return ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        options[value] ?? '…',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: kMKRColorMain),
+                      ),
+                    ),
+                    const Icon(Icons.arrow_drop_down),
+                  ],
                 ),
-              ),
-              const Icon(Icons.arrow_drop_down),
-            ],
+              );
+            },
           ),
-        ),
-        onTap: () => controller.isOpen ? controller.close() : controller.open(),
-      ),
+          onTap: () => _open(valueContext),
+        );
+      },
     );
   }
+}
+
+/// Wraps a pick so a null option ("System") is not mistaken for "dismissed".
+class _Pick<T> {
+  const _Pick(this.value);
+  final T value;
 }
