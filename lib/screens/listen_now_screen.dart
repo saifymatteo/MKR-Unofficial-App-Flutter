@@ -25,6 +25,7 @@ class ListenNowScreen extends StatelessWidget {
             builder: (context, snapshot) {
               final artistSong = snapshot.data?.artist ?? 'Various Artist';
               final titleSong = snapshot.data?.title ?? 'Various Song';
+              final albumSong = snapshot.data?.album;
               final artUri = snapshot.data?.artUri;
 
               return Padding(
@@ -35,9 +36,8 @@ class ListenNowScreen extends StatelessWidget {
                         size: 40,
                       )
                     : ValueListenableBuilder(
-                        valueListenable: AdaptiveTheme.of(
-                          context,
-                        ).modeChangeNotifier,
+                        valueListenable: AdaptiveTheme.of(context)
+                            .modeChangeNotifier,
                         builder: (_, mode, child) {
                           return Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -86,6 +86,17 @@ class ListenNowScreen extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
+                                    if (albumSong != null &&
+                                        albumSong != titleSong)
+                                      Text(
+                                        albumSong,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.grey,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                   ],
                                 ),
                               ),

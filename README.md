@@ -34,14 +34,13 @@ A clone app of [MyKampus Radio apps](https://play.google.com/store/apps/details?
 
 ## Problem
 
-- [Web](https://github.com/saifymatteo/mkr_flutter/blob/master/images/github/Mixed%20Content%20error.png): unable to get metadata due to CORS.
 - MacOS: unable to notarize the app for now.
 - iOS: unable to create IPA or publish to App Store due to cost
 
 ## Technology
 
-- Flutter: `^3.44.0`
-- Dart: `^3.12.0`
+- Flutter: `3.47.9`, pinned in `mise.toml` (run `mise install`)
+- Dart: `^3.13.0`
 
 ## Compiles
 
