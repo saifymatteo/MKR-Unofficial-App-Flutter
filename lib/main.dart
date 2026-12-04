@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/app_locale.dart';
 import 'utils/radio_source.dart';
+import 'components/toast.dart';
 import 'package:audio_service/audio_service.dart';
 import 'utils/constant.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,17 +18,17 @@ import 'dart:io';
 
 late AudioHandler _audioHandler;
 
-/// Shows stream errors from the audio handler as a SnackBar on any screen.
-final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+/// Shows stream errors from the audio handler as a toast on any screen.
+final _navigatorKey = GlobalKey<NavigatorState>();
 
 void _showMessage(Object? event) {
-  final messenger = _messengerKey.currentState;
-  if (messenger == null) {
+  final navigator = _navigatorKey.currentState;
+  if (navigator == null) {
     // The app is not on screen yet (startup): retry after the first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) => _showMessage(event));
     return;
   }
-  final l10n = AppLocalizations.of(messenger.context);
+  final l10n = AppLocalizations.of(navigator.context);
   final text = switch (event) {
     SourceFallback(:final failed, :final source) => l10n.sourceFallback(
       failed.join(', '),
@@ -36,9 +37,7 @@ void _showMessage(Object? event) {
     AllSourcesFailed() => l10n.allSourcesFailed,
     _ => '$event',
   };
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  showToast(navigator.overlay!, text);
 }
 
 Future<void> main() async {
@@ -111,7 +110,7 @@ class MyApp extends StatelessWidget {
       builder: (lightTheme, darkTheme) => ValueListenableBuilder(
         valueListenable: AppLocale.notifier,
         builder: (context, locale, _) => MaterialApp(
-          scaffoldMessengerKey: _messengerKey,
+          navigatorKey: _navigatorKey,
           title: 'MyKampus Radio Unofficial',
           theme: lightTheme,
           darkTheme: darkTheme,
