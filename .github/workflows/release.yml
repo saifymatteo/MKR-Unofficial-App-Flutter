@@ -1,7 +1,7 @@
 # Push a tag like v1.3.0+7 to build and publish everything:
 #   web     -> Cloudflare Pages (mkr.saifulmashuri.com)
 #   apk/aab/windows/web zip -> GitHub Release
-#   aab     -> Google Play internal track (when PLAY_SERVICE_ACCOUNT_JSON is set)
+#   aab     -> Google Play production track (when PLAY_SERVICE_ACCOUNT_JSON is set)
 name: Release
 
 # Only a pushed tag runs this workflow, so every deploy comes from a tag.
@@ -161,5 +161,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.saifymatteo.mkr_flutter
           releaseFiles: out/*.aab
-          tracks: internal
+          tracks: production
           status: completed
