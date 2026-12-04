@@ -1,8 +1,18 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:adaptive_theme/adaptive_theme.dart';
+import 'package:mkr_flutter/l10n/app_localizations.dart';
+import 'package:mkr_flutter/utils/app_locale.dart';
 import 'package:mkr_flutter/utils/constant.dart';
 import 'package:mkr_flutter/utils/radio_source.dart';
+
+/// Language names in their own script, so users can find theirs.
+const _languageNames = {
+  'en': 'English',
+  'ms': 'Bahasa Melayu',
+  'zh': '中文',
+  'ta': 'தமிழ்',
+};
 
 class SettingScreen extends StatelessWidget {
   const SettingScreen({super.key, required this.audioHandler});
@@ -11,76 +21,143 @@ class SettingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final l10n = AppLocalizations.of(context);
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         // Keep the settings readable on wide screens.
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          children: [
+            _SectionHeader(l10n.sectionAppearance),
+            ValueListenableBuilder(
+              valueListenable: AdaptiveTheme.of(context).modeChangeNotifier,
+              builder: (_, mode, child) {
+                return SwitchListTile(
+                  secondary: const Icon(Icons.dark_mode_outlined),
+                  title: Text(l10n.darkMode),
+                  value: mode == AdaptiveThemeMode.dark,
+                  activeThumbColor: kMKRColorMain,
+                  onChanged: (dark) => dark
+                      ? AdaptiveTheme.of(context).setDark()
+                      : AdaptiveTheme.of(context).setLight(),
+                );
+              },
+            ),
+            ValueListenableBuilder(
+              valueListenable: AppLocale.notifier,
+              builder: (_, locale, child) {
+                return _MenuRow<String?>(
+                  icon: Icons.language,
+                  title: l10n.language,
+                  value: locale?.languageCode,
+                  options: {
+                    null: l10n.languageSystem,
+                    for (final l in AppLocalizations.supportedLocales)
+                      l.languageCode: _languageNames[l.languageCode]!,
+                  },
+                  onSelected: (code) =>
+                      AppLocale.set(code == null ? null : Locale(code)),
+                );
+              },
+            ),
+            const Divider(height: 32),
+            _SectionHeader(l10n.sectionPlayback),
+            StreamBuilder<dynamic>(
+              stream: audioHandler.customState,
+              builder: (context, snapshot) {
+                final current = snapshot.data is RadioSource
+                    ? snapshot.data as RadioSource
+                    : null;
+                return _MenuRow<String>(
+                  icon: Icons.radio,
+                  title: l10n.streamSource,
+                  value: current?.name,
+                  options: {for (final s in radioSources) s.name: s.label},
+                  onSelected: (name) =>
+                      audioHandler.customAction('setSource', {'name': name}),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(color: kMKRColorMain, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// One-line row: icon, title, and the current value. Tap to pick from a menu.
+/// The value shrinks with an ellipsis, so long translations still fit.
+class _MenuRow<T> extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.options,
+    required this.onSelected,
+  });
+
+  final IconData icon;
+  final String title;
+  final T? value;
+  final Map<T, String> options;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      alignmentOffset: const Offset(-16, 0),
+      menuChildren: [
+        for (final MapEntry(:key, value: label) in options.entries)
+          MenuItemButton(
+            leadingIcon: Icon(
+              Icons.check,
+              color: key == value ? kMKRColorMain : Colors.transparent,
+            ),
+            onPressed: () => onSelected(key),
+            child: Text(label),
+          ),
+      ],
+      builder: (context, controller, _) => ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        trailing: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 160),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              ValueListenableBuilder(
-                valueListenable: AdaptiveTheme.of(context).modeChangeNotifier,
-                builder: (_, mode, child) {
-                  return ListTile(
-                    title: const Text('Dark mode'),
-                    trailing: Switch(
-                      onChanged: (value) {
-                        if (mode == AdaptiveThemeMode.dark) {
-                          AdaptiveTheme.of(context).setLight();
-                        } else {
-                          AdaptiveTheme.of(context).setDark();
-                        }
-                      },
-                      value: switch (mode) {
-                        AdaptiveThemeMode.dark => true,
-                        AdaptiveThemeMode.light => false,
-                        _ => false,
-                      },
-                      activeThumbColor: kMKRColorMain,
-                    ),
-                  );
-                },
+              Flexible(
+                child: Text(
+                  options[value] ?? '…',
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: kMKRColorMain),
+                ),
               ),
-              StreamBuilder<dynamic>(
-                stream: audioHandler.customState,
-                builder: (context, snapshot) {
-                  final current = snapshot.data is RadioSource
-                      ? snapshot.data as RadioSource
-                      : null;
-                  return ListTile(
-                    title: const Text('Stream source'),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          segments: [
-                            for (final source in radioSources)
-                              ButtonSegment(
-                                value: source.name,
-                                label: Text(source.label),
-                              ),
-                          ],
-                          selected: {if (current != null) current.name},
-                          emptySelectionAllowed: true,
-                          onSelectionChanged: (picked) {
-                            if (picked.isEmpty) return;
-                            audioHandler.customAction('setSource', {
-                              'name': picked.first,
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+              const Icon(Icons.arrow_drop_down),
             ],
           ),
         ),
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
       ),
     );
   }
