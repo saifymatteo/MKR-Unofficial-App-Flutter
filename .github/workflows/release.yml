@@ -4,10 +4,10 @@
 #   aab     -> Google Play internal track (when PLAY_SERVICE_ACCOUNT_JSON is set)
 name: Release
 
+# Only a pushed tag runs this workflow, so every deploy comes from a tag.
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -25,7 +25,6 @@ jobs:
           echo "flutter=$(grep -oP 'flutter = "\K[^"]+' mise.toml)" >> "$GITHUB_OUTPUT"
           echo "version=$(grep -oP '^version: \K\S+' pubspec.yaml)" >> "$GITHUB_OUTPUT"
       - name: Tag must match pubspec version
-        if: startsWith(github.ref, 'refs/tags/')
         run: test "${GITHUB_REF_NAME}" = "v${{ steps.v.outputs.version }}"
       - uses: subosito/flutter-action@v2
         with:
@@ -119,7 +118,6 @@ jobs:
           path: out/*
 
   release:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: [check, android, web, windows]
     runs-on: ubuntu-latest
     steps:
@@ -138,7 +136,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --notes-file notes.md
 
   play:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: [check, android]
     runs-on: ubuntu-latest
     steps:
