@@ -27,60 +27,64 @@ class SettingScreen extends StatelessWidget {
       child: ConstrainedBox(
         // Keep the settings readable on wide screens.
         constraints: const BoxConstraints(maxWidth: 480),
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          children: [
-            _SectionHeader(l10n.sectionAppearance),
-            ValueListenableBuilder(
-              valueListenable: AdaptiveTheme.of(context).modeChangeNotifier,
-              builder: (_, mode, child) {
-                return SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: Text(l10n.darkMode),
-                  value: mode == AdaptiveThemeMode.dark,
-                  activeThumbColor: kMKRColorMain,
-                  onChanged: (dark) => dark
-                      ? AdaptiveTheme.of(context).setDark()
-                      : AdaptiveTheme.of(context).setLight(),
-                );
-              },
-            ),
-            ValueListenableBuilder(
-              valueListenable: AppLocale.notifier,
-              builder: (_, locale, child) {
-                return _MenuRow<String?>(
-                  icon: Icons.language,
-                  title: l10n.language,
-                  value: locale?.languageCode,
-                  options: {
-                    null: l10n.languageSystem,
-                    for (final l in AppLocalizations.supportedLocales)
-                      l.languageCode: _languageNames[l.languageCode]!,
-                  },
-                  onSelected: (code) =>
-                      AppLocale.set(code == null ? null : Locale(code)),
-                );
-              },
-            ),
-            const Divider(height: 32),
-            _SectionHeader(l10n.sectionPlayback),
-            StreamBuilder<dynamic>(
-              stream: audioHandler.customState,
-              builder: (context, snapshot) {
-                final current = snapshot.data is RadioSource
-                    ? snapshot.data as RadioSource
-                    : null;
-                return _MenuRow<String>(
-                  icon: Icons.radio,
-                  title: l10n.streamSource,
-                  value: current?.name,
-                  options: {for (final s in radioSources) s.name: s.label},
-                  onSelected: (name) =>
-                      audioHandler.customAction('setSource', {'name': name}),
-                );
-              },
-            ),
-          ],
+        child: Theme(
+          // No hover tint on the rows; taps still show a ripple.
+          data: Theme.of(context).copyWith(hoverColor: Colors.transparent),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            children: [
+              _SectionHeader(l10n.sectionAppearance),
+              ValueListenableBuilder(
+                valueListenable: AdaptiveTheme.of(context).modeChangeNotifier,
+                builder: (_, mode, child) {
+                  return SwitchListTile(
+                    secondary: const Icon(Icons.dark_mode_outlined),
+                    title: Text(l10n.darkMode),
+                    value: mode == AdaptiveThemeMode.dark,
+                    activeThumbColor: kMKRColorMain,
+                    onChanged: (dark) => dark
+                        ? AdaptiveTheme.of(context).setDark()
+                        : AdaptiveTheme.of(context).setLight(),
+                  );
+                },
+              ),
+              ValueListenableBuilder(
+                valueListenable: AppLocale.notifier,
+                builder: (_, locale, child) {
+                  return _MenuRow<String?>(
+                    icon: Icons.language,
+                    title: l10n.language,
+                    value: locale?.languageCode,
+                    options: {
+                      null: l10n.languageSystem,
+                      for (final l in AppLocalizations.supportedLocales)
+                        l.languageCode: _languageNames[l.languageCode]!,
+                    },
+                    onSelected: (code) =>
+                        AppLocale.set(code == null ? null : Locale(code)),
+                  );
+                },
+              ),
+              const Divider(height: 32),
+              _SectionHeader(l10n.sectionPlayback),
+              StreamBuilder<dynamic>(
+                stream: audioHandler.customState,
+                builder: (context, snapshot) {
+                  final current = snapshot.data is RadioSource
+                      ? snapshot.data as RadioSource
+                      : null;
+                  return _MenuRow<String>(
+                    icon: Icons.radio,
+                    title: l10n.streamSource,
+                    value: current?.name,
+                    options: {for (final s in radioSources) s.name: s.label},
+                    onSelected: (name) =>
+                        audioHandler.customAction('setSource', {'name': name}),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
