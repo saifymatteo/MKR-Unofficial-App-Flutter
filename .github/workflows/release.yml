@@ -164,5 +164,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.saifymatteo.mkr_flutter
           releaseFiles: out/*.aab
-          track: internal
+          tracks: internal
           status: completed
