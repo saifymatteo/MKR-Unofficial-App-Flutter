@@ -37,6 +37,13 @@ const inHouseSource = RadioSource(
   parse: parseAzuraCast,
 );
 
+/// [sources] in the order to try them, starting at [first] and wrapping
+/// around, so each source is tried once.
+List<RadioSource> failoverOrder(List<RadioSource> sources, RadioSource first) {
+  final start = sources.indexOf(first).clamp(0, sources.length);
+  return [...sources.skip(start), ...sources.take(start)];
+}
+
 MediaItem? parseFastcast(Object? json) {
   if (json case {'results': [final Map<String, dynamic> track, ...]}) {
     return _mediaItem(

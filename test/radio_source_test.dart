@@ -59,4 +59,13 @@ void main() {
     })!;
     expect(item('One') == item('Two'), isFalse);
   });
+
+  test('failover tries each source once, starting at the given one', () {
+    const sources = [fastcastSource, inHouseSource];
+    expect(failoverOrder(sources, fastcastSource), sources);
+    expect(failoverOrder(sources, inHouseSource), [
+      inHouseSource,
+      fastcastSource,
+    ]);
+  });
 }

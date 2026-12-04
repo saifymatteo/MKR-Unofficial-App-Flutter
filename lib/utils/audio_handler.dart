@@ -16,6 +16,8 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
   /// The source whose stream loaded. Metadata always comes from this source.
   RadioSource _source = radioSources.first;
+  bool _hasSource = false;
+  bool _switching = false;
 
   Future<void> initialisePlayer() async {
     // Broadcast that we're loading, and what controls are available.
@@ -26,24 +28,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
       ),
     );
 
-    // Try each source in order; keep the first stream that loads.
-    for (final source in radioSources) {
-      try {
-        await audioPlayer.setUrl(source.streamUrl);
-        _source = source;
-        debugPrint('Radio source: ${source.name}');
-        break;
-      } on PlayerException catch (e) {
-        debugPrint('PlayerException (${source.name}): $e');
-      } on PlayerInterruptedException catch (e) {
-        debugPrint('PlayerInterruptedException (${source.name}): $e');
-      }
-    }
-
-    // Broadcast that we've finished loading
-    playbackState.add(
-      playbackState.value.copyWith(processingState: AudioProcessingState.ready),
-    );
+    await _loadFrom(radioSources.first);
 
     periodicUpdateMetadata();
 
@@ -57,8 +42,60 @@ class AudioPlayerHandler extends BaseAudioHandler {
         } else {
           debugPrint('An error occurred: $e');
         }
+        _failover();
       },
     );
+
+    // A live stream that "completes" has dropped.
+    audioPlayer.processingStateStream.listen((state) {
+      if (state == ProcessingState.completed) _failover();
+    });
+  }
+
+  /// Loads the first source that works, trying them in failover order
+  /// starting at [first]. Returns false when every source fails.
+  Future<bool> _loadFrom(RadioSource first) async {
+    for (final source in failoverOrder(radioSources, first)) {
+      try {
+        await audioPlayer.setUrl(source.streamUrl);
+        _source = source;
+        _hasSource = true;
+        debugPrint('Radio source: ${source.name}');
+        playbackState.add(
+          playbackState.value.copyWith(
+            processingState: AudioProcessingState.ready,
+          ),
+        );
+        return true;
+      } on PlayerException catch (e) {
+        debugPrint('PlayerException (${source.name}): $e');
+      } on PlayerInterruptedException catch (e) {
+        debugPrint('PlayerInterruptedException (${source.name}): $e');
+      }
+    }
+    _hasSource = false;
+    playbackState.add(
+      playbackState.value.copyWith(
+        playing: false,
+        controls: [MediaControl.play],
+        processingState: AudioProcessingState.error,
+      ),
+    );
+    return false;
+  }
+
+  /// The current stream dropped: move to the next source and keep playing.
+  Future<void> _failover() async {
+    if (_switching) return;
+    _switching = true;
+    final wasPlaying = playbackState.value.playing;
+    final next = failoverOrder(radioSources, _source).skip(1).firstOrNull;
+    debugPrint('Stream dropped on ${_source.name}, trying ${next?.name}');
+    if (next != null && await _loadFrom(next)) {
+      await _updateMetadata();
+      if (wasPlaying) unawaited(audioPlayer.play());
+    }
+    _switching = false;
   }
 
   Future<void> _updateMetadata() async {
@@ -85,6 +122,9 @@ class AudioPlayerHandler extends BaseAudioHandler {
   // Play the audio
   @override
   Future<void> play() async {
+    // Every source failed earlier: retry them all before playing.
+    if (!_hasSource && !await _loadFrom(radioSources.first)) return;
+    await _updateMetadata();
     playbackState.add(
       playbackState.value.copyWith(
         playing: true,
