@@ -32,7 +32,7 @@ jobs:
           flutter-version: ${{ steps.v.outputs.flutter }}
           cache: true
       - run: flutter analyze
-      - run: flutter test test/radio_source_test.dart
+      - run: flutter test
 
   android:
     needs: check
