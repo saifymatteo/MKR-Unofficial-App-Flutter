@@ -17,7 +17,9 @@ class AudioPlayerHandler extends BaseAudioHandler {
   /// The source whose stream loaded. Metadata always comes from this source.
   RadioSource _source = radioSources.first;
   bool _hasSource = false;
-  bool _switching = false;
+
+  /// True while a source loads or fails over; stream errors then are ignored.
+  bool _busy = false;
 
   Future<void> initialisePlayer() async {
     // Broadcast that we're loading, and what controls are available.
@@ -55,6 +57,15 @@ class AudioPlayerHandler extends BaseAudioHandler {
   /// Loads the first source that works, trying them in failover order
   /// starting at [first]. Returns false when every source fails.
   Future<bool> _loadFrom(RadioSource first) async {
+    _busy = true;
+    try {
+      return await _tryEach(first);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<bool> _tryEach(RadioSource first) async {
     for (final source in failoverOrder(radioSources, first)) {
       try {
         await audioPlayer.setUrl(source.streamUrl);
@@ -86,8 +97,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
   /// The current stream dropped: move to the next source and keep playing.
   Future<void> _failover() async {
-    if (_switching) return;
-    _switching = true;
+    if (_busy) return;
     final wasPlaying = playbackState.value.playing;
     final next = failoverOrder(radioSources, _source).skip(1).firstOrNull;
     debugPrint('Stream dropped on ${_source.name}, trying ${next?.name}');
@@ -95,7 +105,6 @@ class AudioPlayerHandler extends BaseAudioHandler {
       await _updateMetadata();
       if (wasPlaying) unawaited(audioPlayer.play());
     }
-    _switching = false;
   }
 
   Future<void> _updateMetadata() async {
