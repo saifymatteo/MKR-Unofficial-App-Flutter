@@ -51,3 +51,6 @@ android/app/google-services.json
 
 # FVM Version Cache
 .fvm/
+
+# mise: machine-specific overrides
+mise.local.toml
