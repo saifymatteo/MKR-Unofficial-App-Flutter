@@ -19,7 +19,7 @@ jobs:
       flutter: ${{ steps.v.outputs.flutter }}
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: v
         run: |
           echo "flutter=$(grep -oP 'flutter = "\K[^"]+' mise.toml)" >> "$GITHUB_OUTPUT"
@@ -38,8 +38,8 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -64,7 +64,7 @@ jobs:
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk "out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Android.apk"
           cp build/app/outputs/bundle/release/app-release.aab "out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Android.aab"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: out/*
@@ -73,7 +73,7 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ needs.check.outputs.flutter }}
@@ -93,7 +93,7 @@ jobs:
         run: |
           mkdir -p out
           (cd build/web && zip -qr "$GITHUB_WORKSPACE/out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Web.zip" .)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web
           path: out/*
@@ -102,7 +102,7 @@ jobs:
     needs: check
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ needs.check.outputs.flutter }}
@@ -113,7 +113,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Windows.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: out/*
@@ -123,8 +123,8 @@ jobs:
     needs: [check, android, web, windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true
@@ -153,7 +153,7 @@ jobs:
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.creds.outputs.ok == 'true'
         with:
           name: android
