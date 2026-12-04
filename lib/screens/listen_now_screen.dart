@@ -3,6 +3,8 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:mkr_flutter/utils/constant.dart';
+import 'package:mkr_flutter/utils/radio_source.dart';
+import 'package:mkr_flutter/l10n/app_localizations.dart';
 
 class ListenNowScreen extends StatelessWidget {
   const ListenNowScreen({super.key, required this.audioHandler});
@@ -26,8 +28,13 @@ class ListenNowScreen extends StatelessWidget {
             StreamBuilder<MediaItem?>(
               stream: audioHandler.mediaItem,
               builder: (context, snapshot) {
-                final artistSong = snapshot.data?.artist ?? 'Various Artist';
-                final titleSong = snapshot.data?.title ?? 'Various Song';
+                final l10n = AppLocalizations.of(context);
+                final artistSong = snapshot.data?.artist ?? l10n.variousArtist;
+                final rawTitle = snapshot.data?.title;
+                final titleSong =
+                    (rawTitle == null || rawTitle == kUnknownTitle)
+                    ? l10n.variousSong
+                    : rawTitle;
                 final albumSong = snapshot.data?.album;
                 final artUri = snapshot.data?.artUri;
 

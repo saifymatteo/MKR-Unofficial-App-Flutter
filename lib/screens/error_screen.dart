@@ -1,3 +1,4 @@
+import 'package:mkr_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 class ErrorScreen extends StatelessWidget {
@@ -5,6 +6,6 @@ class ErrorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: Text('404: Opps, a dead end'));
+    return Center(child: Text(AppLocalizations.of(context).notFound));
   }
 }

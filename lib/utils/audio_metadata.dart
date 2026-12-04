@@ -12,8 +12,7 @@ import 'radio_source.dart';
 class AudioMetadata {
   static final fallbackItem = MediaItem(
     id: 'fallback',
-    title: 'Various Song',
-    artist: 'Various Artist',
+    title: kUnknownTitle,
     isLive: true,
   );
 

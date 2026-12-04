@@ -1,6 +1,10 @@
 import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
+import 'utils/app_locale.dart';
+import 'utils/radio_source.dart';
 import 'package:audio_service/audio_service.dart';
 import 'utils/constant.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -16,16 +20,25 @@ late AudioHandler _audioHandler;
 /// Shows stream errors from the audio handler as a SnackBar on any screen.
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
-void _showMessage(Object? message) {
+void _showMessage(Object? event) {
   final messenger = _messengerKey.currentState;
   if (messenger == null) {
     // The app is not on screen yet (startup): retry after the first frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showMessage(message));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showMessage(event));
     return;
   }
+  final l10n = AppLocalizations.of(messenger.context);
+  final text = switch (event) {
+    SourceFallback(:final failed, :final source) => l10n.sourceFallback(
+      failed.join(', '),
+      source,
+    ),
+    AllSourcesFailed() => l10n.allSourcesFailed,
+    _ => '$event',
+  };
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$message')));
+    ..showSnackBar(SnackBar(content: Text(text)));
 }
 
 Future<void> main() async {
@@ -63,6 +76,7 @@ Future<void> main() async {
   }
 
   final savedTheme = await AdaptiveTheme.getThemeMode();
+  await AppLocale.load();
 
   runApp(MyApp(savedTheme: savedTheme));
 }
@@ -94,23 +108,34 @@ class MyApp extends StatelessWidget {
         ),
       ),
       initial: savedTheme ?? AdaptiveThemeMode.light,
-      builder: (lightTheme, darkTheme) => MaterialApp(
-        scaffoldMessengerKey: _messengerKey,
-        title: 'MyKampus Radio Unofficial',
-        theme: lightTheme,
-        darkTheme: darkTheme,
-        routes: {
-          Screen.home: (context) => MainScreen(
-            audioHandler: _audioHandler,
-            title: 'MyKampus Radio',
-            route: Screen.home,
-          ),
-          Screen.settingsScreen: (context) => MainScreen(
-            audioHandler: _audioHandler,
-            title: 'Settings',
-            route: Screen.settingsScreen,
-          ),
-        },
+      builder: (lightTheme, darkTheme) => ValueListenableBuilder(
+        valueListenable: AppLocale.notifier,
+        builder: (context, locale, _) => MaterialApp(
+          scaffoldMessengerKey: _messengerKey,
+          title: 'MyKampus Radio Unofficial',
+          theme: lightTheme,
+          darkTheme: darkTheme,
+          locale: locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          routes: {
+            Screen.home: (context) => MainScreen(
+              audioHandler: _audioHandler,
+              title: 'MyKampus Radio',
+              route: Screen.home,
+            ),
+            Screen.settingsScreen: (context) => MainScreen(
+              audioHandler: _audioHandler,
+              title: AppLocalizations.of(context).settings,
+              route: Screen.settingsScreen,
+            ),
+          },
+        ),
       ),
     );
   }

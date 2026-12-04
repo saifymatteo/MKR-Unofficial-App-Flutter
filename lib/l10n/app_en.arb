@@ -1,0 +1,125 @@
+{
+  "@@locale": "en",
+  "listenNow": "Listen Now!",
+  "@listenNow": {
+    "description": "Drawer: home screen"
+  },
+  "contentSection": "Hot Content",
+  "@contentSection": {
+    "description": "Drawer section header"
+  },
+  "website": "Website",
+  "@website": {
+    "description": "Drawer: MKR website"
+  },
+  "socialSection": "Social Media",
+  "@socialSection": {
+    "description": "Drawer section header"
+  },
+  "contactSection": "Contact Us",
+  "@contactSection": {
+    "description": "Drawer section header"
+  },
+  "email": "Email",
+  "@email": {
+    "description": "Drawer: email MKR"
+  },
+  "location": "Location",
+  "@location": {
+    "description": "Drawer: map to the MKR office"
+  },
+  "extraSection": "More",
+  "@extraSection": {
+    "description": "Drawer section header"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Drawer item and Settings screen title"
+  },
+  "notFound": "404: Oops, a dead end",
+  "@notFound": {
+    "description": "Unknown route"
+  },
+  "play": "Play",
+  "@play": {
+    "description": "Play button"
+  },
+  "pause": "Pause",
+  "@pause": {
+    "description": "Pause button"
+  },
+  "statusLoading": "Loading",
+  "@statusLoading": {
+    "description": "Player status"
+  },
+  "statusReady": "Ready",
+  "@statusReady": {
+    "description": "Player status"
+  },
+  "statusIdle": "Idle",
+  "@statusIdle": {
+    "description": "Player status"
+  },
+  "statusBuffering": "Buffering",
+  "@statusBuffering": {
+    "description": "Player status"
+  },
+  "statusError": "Error",
+  "@statusError": {
+    "description": "Player status"
+  },
+  "statusAudio": "Audio",
+  "@statusAudio": {
+    "description": "Status prefix before a stream source is known"
+  },
+  "variousSong": "Various Song",
+  "@variousSong": {
+    "description": "Shown when the song title is unknown"
+  },
+  "variousArtist": "Various Artist",
+  "@variousArtist": {
+    "description": "Shown when the artist is unknown"
+  },
+  "sectionAppearance": "Appearance",
+  "@sectionAppearance": {
+    "description": "Settings section header"
+  },
+  "darkMode": "Dark mode",
+  "@darkMode": {
+    "description": "Settings row"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Settings row"
+  },
+  "languageSystem": "System",
+  "@languageSystem": {
+    "description": "Language option: follow the device language"
+  },
+  "sectionPlayback": "Playback",
+  "@sectionPlayback": {
+    "description": "Settings section header"
+  },
+  "streamSource": "Stream source",
+  "@streamSource": {
+    "description": "Settings row: MKR or FastCast server"
+  },
+  "sourceFallback": "{failed} unavailable. Playing from {source}.",
+  "@sourceFallback": {
+    "description": "Toast when a stream source fails and the app falls back",
+    "placeholders": {
+      "failed": {
+        "type": "String",
+        "example": "MKR"
+      },
+      "source": {
+        "type": "String",
+        "example": "FastCast"
+      }
+    }
+  },
+  "allSourcesFailed": "No stream source is reachable. Tap Play to try again.",
+  "@allSourcesFailed": {
+    "description": "Toast when every stream source fails"
+  }
+}

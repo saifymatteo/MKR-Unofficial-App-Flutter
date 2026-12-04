@@ -21,6 +21,27 @@ class RadioSource {
   final MediaItem? Function(Object? json) parse;
 }
 
+/// Title used when a source sends no song title. The UI shows its own
+/// translated text instead.
+const kUnknownTitle = 'Various Song';
+
+/// Messages from the audio handler; the UI turns them into translated text.
+sealed class SourceEvent {
+  const SourceEvent();
+}
+
+/// [failed] sources did not load; the app now plays from [source].
+class SourceFallback extends SourceEvent {
+  const SourceFallback(this.failed, this.source);
+  final List<String> failed;
+  final String source;
+}
+
+/// No source loaded.
+class AllSourcesFailed extends SourceEvent {
+  const AllSourcesFailed();
+}
+
 /// Sources in the order the player tries them. Reorder to change the primary.
 const radioSources = [inHouseSource, fastcastSource];
 
@@ -98,7 +119,7 @@ MediaItem _mediaItem({
     // MediaItem equality is by id only: include the text so a changed song
     // always counts as a new item.
     id: '${id ?? ''}|$titleText|$artistText',
-    title: titleText ?? 'Various Song',
+    title: titleText ?? kUnknownTitle,
     artist: artistText,
     album: text(album),
     artUri: Uri.tryParse(text(art) ?? ''),

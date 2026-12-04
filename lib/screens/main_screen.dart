@@ -4,6 +4,7 @@ import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:mkr_flutter/components/drawer.dart';
 import 'package:mkr_flutter/utils/constant.dart';
 import 'package:mkr_flutter/utils/radio_source.dart';
+import 'package:mkr_flutter/l10n/app_localizations.dart';
 import 'package:mkr_flutter/main.dart';
 
 import 'package:mkr_flutter/screens/listen_now_screen.dart';
@@ -31,16 +32,17 @@ class MainScreen extends StatelessWidget {
         stream: audioHandler.playbackState,
         builder: (context, snapshot) {
           final playing = snapshot.data?.playing ?? false;
-          String isPlaying = playing ? 'Pause' : 'Play';
+          final l10n = AppLocalizations.of(context);
+          String isPlaying = playing ? l10n.pause : l10n.play;
           final processingState =
               snapshot.data?.processingState ?? AudioProcessingState.idle;
 
           final statusAudio = switch (processingState) {
-            AudioProcessingState.loading => 'Loading',
-            AudioProcessingState.ready => 'Ready',
-            AudioProcessingState.idle => 'Idle',
-            AudioProcessingState.buffering => 'Buffering',
-            _ => 'Error',
+            AudioProcessingState.loading => l10n.statusLoading,
+            AudioProcessingState.ready => l10n.statusReady,
+            AudioProcessingState.idle => l10n.statusIdle,
+            AudioProcessingState.buffering => l10n.statusBuffering,
+            _ => l10n.statusError,
           };
 
           return Padding(
@@ -76,7 +78,7 @@ class MainScreen extends StatelessWidget {
                   builder: (context, source) {
                     final name = source.data is RadioSource
                         ? (source.data as RadioSource).label
-                        : 'Audio';
+                        : l10n.statusAudio;
                     return Text(
                       '$name: $statusAudio',
                       textAlign: TextAlign.center,

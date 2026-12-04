@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:mkr_flutter/utils/constant.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mkr_flutter/main.dart';
+import 'package:mkr_flutter/l10n/app_localizations.dart';
 
 class DrawerNav extends StatelessWidget {
   const DrawerNav({
@@ -14,6 +15,7 @@ class DrawerNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Drawer(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
@@ -28,17 +30,17 @@ class DrawerNav extends StatelessWidget {
           ),
           ListTile(
             leading: FaIcon(FontAwesomeIcons.headphones, color: kMKRColorMain),
-            title: const Text('Listen Now!'),
+            title: Text(l10n.listenNow),
             onTap: () => Navigator.pushReplacementNamed(context, Screen.home),
           ),
           const Divider(height: 20, thickness: 1),
-          const Padding(
-            padding: EdgeInsets.only(left: 15, top: 10, bottom: 10),
-            child: Text('Content Hangat!'),
+          Padding(
+            padding: const EdgeInsets.only(left: 15, top: 10, bottom: 10),
+            child: Text(l10n.contentSection),
           ),
           ListTile(
             leading: FaIcon(FontAwesomeIcons.earthAsia, color: kMKRColorMain),
-            title: const Text('Laman Web'),
+            title: Text(l10n.website),
             onTap: () => _handleUrl('https://mykampusradio.com/'),
           ),
           ListTile(
@@ -49,9 +51,9 @@ class DrawerNav extends StatelessWidget {
             ),
           ),
           const Divider(height: 20, thickness: 1),
-          const Padding(
-            padding: EdgeInsets.only(left: 15, top: 10, bottom: 10),
-            child: Text('Social Media'),
+          Padding(
+            padding: const EdgeInsets.only(left: 15, top: 10, bottom: 10),
+            child: Text(l10n.socialSection),
           ),
           ListTile(
             leading: FaIcon(FontAwesomeIcons.facebook, color: kMKRColorMain),
@@ -77,13 +79,13 @@ class DrawerNav extends StatelessWidget {
             onTap: () => _handleUrl('https://www.tiktok.com/@mykampus_radio'),
           ),
           const Divider(height: 20, thickness: 1),
-          const Padding(
-            padding: EdgeInsets.only(left: 15, top: 10, bottom: 10),
-            child: Text('Hubungi Kami'),
+          Padding(
+            padding: const EdgeInsets.only(left: 15, top: 10, bottom: 10),
+            child: Text(l10n.contactSection),
           ),
           ListTile(
             leading: Icon(Icons.email_rounded, color: kMKRColorMain),
-            title: const Text('Email'),
+            title: Text(l10n.email),
             onTap: () => _handleUrl(
               'mailto:mykampusradio@gmail.com?subject=Pertanyaan&body=##%20Dihantar%20dari%20aplikasi%20MKR%20##',
             ),
@@ -106,17 +108,17 @@ class DrawerNav extends StatelessWidget {
           // ),
           ListTile(
             leading: Icon(Icons.place, color: kMKRColorMain),
-            title: const Text('Lokasi'),
+            title: Text(l10n.location),
             onTap: () => _handleUrl('https://goo.gl/maps/cjK65Rr6t2nw7aJE7'),
           ),
           const Divider(height: 20, thickness: 1),
-          const Padding(
-            padding: EdgeInsets.only(left: 15, top: 10, bottom: 10),
-            child: Text('Extra'),
+          Padding(
+            padding: const EdgeInsets.only(left: 15, top: 10, bottom: 10),
+            child: Text(l10n.extraSection),
           ),
           ListTile(
             leading: Icon(Icons.settings, color: kMKRColorMain),
-            title: const Text('Settings'),
+            title: Text(l10n.settings),
             onTap: () =>
                 Navigator.pushReplacementNamed(context, Screen.settingsScreen),
           ),

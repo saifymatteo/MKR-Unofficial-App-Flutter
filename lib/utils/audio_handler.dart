@@ -76,9 +76,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
         _hasSource = true;
         debugPrint('Radio source: ${source.name}');
         if (failed.isNotEmpty) {
-          customEvent.add(
-            '${failed.join(', ')} unavailable. Playing from ${source.label}.',
-          );
+          customEvent.add(SourceFallback(failed, source.label));
         }
         playbackState.add(
           playbackState.value.copyWith(
@@ -95,7 +93,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
       }
     }
     _hasSource = false;
-    customEvent.add('No stream source is reachable. Tap Play to try again.');
+    customEvent.add(const AllSourcesFailed());
     playbackState.add(
       playbackState.value.copyWith(
         playing: false,
