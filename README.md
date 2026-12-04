@@ -44,41 +44,16 @@ A clone app of [MyKampus Radio apps](https://play.google.com/store/apps/details?
 
 ## Compiles
 
-### Pre-requisite
+Run `mise install` to get the pinned Flutter version, then `mise exec -- flutter run`.
 
-Use PowerShell with YAML module
+### Release
 
-```PowerShell
-Install-Module -Name powershell-yaml
-Import-Module powershell-yaml
-```
+1. Bump `version:` in `pubspec.yaml` and commit.
+2. Run `git tag -a v<version> -m "<changelog>"` and `git push --tags`.
 
-### Builds
+[`.github/workflows/release.yml`](.github/workflows/release.yml) then builds web, APK, AAB and Windows. It deploys web to Cloudflare Pages, attaches all files to a GitHub Release, and uploads the AAB to the Google Play internal track.
 
-```PowerShell
-# Create folder
-New-Item -Path ".\build\deploy" -ItemType Directory -Force
-
-# Get pubspec
-$content = Get-Content -Path "./pubspec.yaml" -Raw
-$pubspec = ConvertFrom-Yaml -Yaml $content
-
-# Web
-flutter build web --release --wasm --verbose
-Compress-Archive -Path ".\build\web\*" -DestinationPath ".\build\deploy\MKR-Unofficial-App-v$($pubspec.version)-Web.zip" -Force
-
-# Android APK
-flutter build apk --release --verbose
-Copy-Item -Path ".\build\app\outputs\flutter-apk\app-release.apk" -Destination ".\build\deploy\MKR-Unofficial-App-v$($pubspec.version)-Android.apk" -Force -Recurse
-
-# Android App Bundle
-flutter build appbundle --release --verbose
-Copy-Item -Path ".\build\app\outputs\bundle\release\app-release.aab" -Destination ".\build\deploy\MKR-Unofficial-App-v$($pubspec.version)-Android.aab" -Force -Recurse
-
-# Windows
-flutter build windows --release --verbose
-Compress-Archive -Path ".\build\windows\x64\runner\Release\*" -DestinationPath ".\build\deploy\MKR-Unofficial-App-v$($pubspec.version)-Windows.zip" -Force
-```
+Required repo secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PLAY_SERVICE_ACCOUNT_JSON`. The web and Play steps skip with a warning when their secret is missing.
 
 ## Disclaimer
 

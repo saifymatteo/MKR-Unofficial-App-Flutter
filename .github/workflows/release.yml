@@ -1,0 +1,168 @@
+# Push a tag like v1.3.0+7 to build and publish everything:
+#   web     -> Cloudflare Pages (mkr.saifulmashuri.com)
+#   apk/aab/windows/web zip -> GitHub Release
+#   aab     -> Google Play internal track (when PLAY_SERVICE_ACCOUNT_JSON is set)
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      flutter: ${{ steps.v.outputs.flutter }}
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          echo "flutter=$(grep -oP 'flutter = "\K[^"]+' mise.toml)" >> "$GITHUB_OUTPUT"
+          echo "version=$(grep -oP '^version: \K\S+' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+      - name: Tag must match pubspec version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "${GITHUB_REF_NAME}" = "v${{ steps.v.outputs.version }}"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.v.outputs.flutter }}
+          cache: true
+      - run: flutter analyze
+      - run: flutter test test/radio_source_test.dart
+
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ needs.check.outputs.flutter }}
+          cache: true
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          printf 'storeFile=upload.jks\nkeyAlias=%s\nkeyPassword=%s\nstorePassword=%s\n' \
+            "$KEY_ALIAS" "$KEY_PASSWORD" "$STORE_PASSWORD" > android/key.properties
+      - run: flutter build apk --release
+      - run: flutter build appbundle --release
+      - name: Rename
+        run: |
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk "out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Android.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Android.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*
+
+  web:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ needs.check.outputs.flutter }}
+          cache: true
+      - run: flutter build web --release --wasm
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN not set, skipping web deploy"
+            exit 0
+          fi
+          npx -y wrangler@4 pages deploy build/web --project-name=mkr-unofficial-app --branch=main
+      - name: Zip
+        run: |
+          mkdir -p out
+          (cd build/web && zip -qr "$GITHUB_WORKSPACE/out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Web.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: out/*
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ needs.check.outputs.flutter }}
+          cache: true
+      - run: flutter build windows --release
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "out/MKR-Unofficial-App-v${{ needs.check.outputs.version }}-Windows.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [check, android, web, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The annotated tag message is the changelog.
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --notes-file notes.md
+
+  play:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [check, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for Play credentials
+        id: creds
+        env:
+          JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$JSON" ]; then
+            echo "::warning::PLAY_SERVICE_ACCOUNT_JSON not set, upload the AAB by hand"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          name: android
+          path: out
+      - uses: r0adkll/upload-google-play@v1
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.saifymatteo.mkr_flutter
+          releaseFiles: out/*.aab
+          track: internal
+          status: completed
