@@ -18,9 +18,9 @@ class RadioSource {
 }
 
 /// Sources in the order the player tries them. Reorder to change the primary.
-const radioSources = [fastcastSource, inHouseSource];
+const radioSources = [inHouseSource, fastcastSource];
 
-/// Old host. Still on air while MKR moves to its own server.
+/// Old host. Fallback while MKR moves to its own server.
 const fastcastSource = RadioSource(
   name: 'fastcast',
   streamUrl: 'https://usa10.fastcast4u.com/voicespl',
