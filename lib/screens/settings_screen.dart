@@ -12,67 +12,74 @@ class SettingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(left: 50, right: 50),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ValueListenableBuilder(
-              valueListenable: AdaptiveTheme.of(context).modeChangeNotifier,
-              builder: (_, mode, child) {
-                return ListTile(
-                  title: const Text('Dark mode'),
-                  trailing: Switch(
-                    onChanged: (value) {
-                      if (mode == AdaptiveThemeMode.dark) {
-                        AdaptiveTheme.of(context).setLight();
-                      } else {
-                        AdaptiveTheme.of(context).setDark();
-                      }
-                    },
-                    value: switch (mode) {
-                      AdaptiveThemeMode.dark => true,
-                      AdaptiveThemeMode.light => false,
-                      _ => false,
-                    },
-                    activeThumbColor: kMKRColorMain,
-                  ),
-                );
-              },
-            ),
-            StreamBuilder<dynamic>(
-              stream: audioHandler.customState,
-              builder: (context, snapshot) {
-                final current = snapshot.data is RadioSource
-                    ? snapshot.data as RadioSource
-                    : null;
-                return ListTile(
-                  title: const Text('Stream source'),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: [
-                        for (final source in radioSources)
-                          ButtonSegment(
-                            value: source.name,
-                            label: Text(source.label),
-                          ),
-                      ],
-                      selected: {if (current != null) current.name},
-                      emptySelectionAllowed: true,
-                      onSelectionChanged: (picked) {
-                        if (picked.isEmpty) return;
-                        audioHandler.customAction('setSource', {
-                          'name': picked.first,
-                        });
+      child: ConstrainedBox(
+        // Keep the settings readable on wide screens.
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ValueListenableBuilder(
+                valueListenable: AdaptiveTheme.of(context).modeChangeNotifier,
+                builder: (_, mode, child) {
+                  return ListTile(
+                    title: const Text('Dark mode'),
+                    trailing: Switch(
+                      onChanged: (value) {
+                        if (mode == AdaptiveThemeMode.dark) {
+                          AdaptiveTheme.of(context).setLight();
+                        } else {
+                          AdaptiveTheme.of(context).setDark();
+                        }
                       },
+                      value: switch (mode) {
+                        AdaptiveThemeMode.dark => true,
+                        AdaptiveThemeMode.light => false,
+                        _ => false,
+                      },
+                      activeThumbColor: kMKRColorMain,
                     ),
-                  ),
-                );
-              },
-            ),
-          ],
+                  );
+                },
+              ),
+              StreamBuilder<dynamic>(
+                stream: audioHandler.customState,
+                builder: (context, snapshot) {
+                  final current = snapshot.data is RadioSource
+                      ? snapshot.data as RadioSource
+                      : null;
+                  return ListTile(
+                    title: const Text('Stream source'),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          segments: [
+                            for (final source in radioSources)
+                              ButtonSegment(
+                                value: source.name,
+                                label: Text(source.label),
+                              ),
+                          ],
+                          selected: {if (current != null) current.name},
+                          emptySelectionAllowed: true,
+                          onSelectionChanged: (picked) {
+                            if (picked.isEmpty) return;
+                            audioHandler.customAction('setSource', {
+                              'name': picked.first,
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
