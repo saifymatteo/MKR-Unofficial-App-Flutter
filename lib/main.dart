@@ -102,7 +102,6 @@ class MyApp extends StatelessWidget {
 class Screen {
   static const home = '/';
   static const lamanWebScreen = '/laman-web';
-  static const showClipScreen = '/show-clip';
   static const myKampusTvScreen = '/my-kampus-tv';
   static const socmedFacebookScreen = '/social-facebook';
   static const socmedTwitterScreen = '/social-twitter';

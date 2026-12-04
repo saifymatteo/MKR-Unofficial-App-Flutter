@@ -42,15 +42,8 @@ class DrawerNav extends StatelessWidget {
             onTap: () => _handleUrl('https://mykampusradio.com/'),
           ),
           ListTile(
-            leading: Icon(Icons.mic, color: kMKRColorMain),
-            title: const Text('Show Clip'),
-            onTap: () => _handleUrl(
-              'https://www.youtube.com/channel/UChVS7qvjXYiPuqYNtiAPOWw',
-            ),
-          ),
-          ListTile(
             leading: FaIcon(FontAwesomeIcons.youtube, color: kMKRColorMain),
-            title: const Text('MyKampus TV'),
+            title: const Text('YouTube'),
             onTap: () => _handleUrl(
               'https://www.youtube.com/channel/UC0wQr4JFllCGu5lehj4gHGw',
             ),
