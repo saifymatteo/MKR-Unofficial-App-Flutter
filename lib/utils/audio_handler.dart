@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'audio_metadata.dart';
 import 'radio_source.dart';
@@ -30,7 +31,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
       ),
     );
 
-    await _loadFrom(radioSources.first);
+    await _loadFrom(await _savedSource());
 
     periodicUpdateMetadata();
 
@@ -71,6 +72,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
         await audioPlayer.setUrl(source.streamUrl);
         _source = source;
         _hasSource = true;
+        customState.add(source);
         debugPrint('Radio source: ${source.name}');
         playbackState.add(
           playbackState.value.copyWith(
@@ -99,12 +101,45 @@ class AudioPlayerHandler extends BaseAudioHandler {
   Future<void> _failover() async {
     if (_busy) return;
     final wasPlaying = playbackState.value.playing;
-    final next = failoverOrder(radioSources, _source).skip(1).firstOrNull;
-    debugPrint('Stream dropped on ${_source.name}, trying ${next?.name}');
-    if (next != null && await _loadFrom(next)) {
+    final next = nextSource(radioSources, _source);
+    debugPrint('Stream dropped on ${_source.name}, trying ${next.name}');
+    if (await _loadFrom(next)) {
       await _updateMetadata();
       if (wasPlaying) unawaited(audioPlayer.play());
     }
+  }
+
+  static const _sourceKey = 'radio_source';
+
+  /// The user's last pick, or the first source.
+  Future<RadioSource> _savedSource() async {
+    final prefs = SharedPreferencesAsync();
+    final name = await prefs.getString(_sourceKey);
+    return radioSources.firstWhere(
+      (s) => s.name == name,
+      orElse: () => radioSources.first,
+    );
+  }
+
+  /// The user asked for the next source. Remember it, and keep playing.
+  Future<void> switchSource() async {
+    if (_busy) return;
+    final wasPlaying = playbackState.value.playing;
+    final next = nextSource(radioSources, _source);
+    await SharedPreferencesAsync().setString(_sourceKey, next.name);
+    await audioPlayer.stop();
+    if (await _loadFrom(next)) {
+      await _updateMetadata();
+      if (wasPlaying) unawaited(audioPlayer.play());
+    }
+  }
+
+  @override
+  Future<dynamic> customAction(
+    String name, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    if (name == 'switchSource') await switchSource();
   }
 
   Future<void> _updateMetadata() async {

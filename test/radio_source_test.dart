@@ -68,4 +68,10 @@ void main() {
       fastcastSource,
     ]);
   });
+
+  test('switch button cycles through the sources', () {
+    const sources = [inHouseSource, fastcastSource];
+    expect(nextSource(sources, inHouseSource), fastcastSource);
+    expect(nextSource(sources, fastcastSource), inHouseSource);
+  });
 }

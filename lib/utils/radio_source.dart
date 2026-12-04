@@ -4,12 +4,16 @@ import 'package:audio_service/audio_service.dart';
 class RadioSource {
   const RadioSource({
     required this.name,
+    required this.label,
     required this.streamUrl,
     required this.metadataUrl,
     required this.parse,
   });
 
   final String name;
+
+  /// Shown on the switch button.
+  final String label;
   final String streamUrl;
   final String metadataUrl;
 
@@ -23,6 +27,7 @@ const radioSources = [inHouseSource, fastcastSource];
 /// Old host. Fallback while MKR moves to its own server.
 const fastcastSource = RadioSource(
   name: 'fastcast',
+  label: 'Fastcast',
   streamUrl: 'https://usa10.fastcast4u.com/voicespl',
   metadataUrl: 'https://usa10.fastcast4u.com:3840/api/v2/history/?limit=1&offset=0&server=1',
   parse: parseFastcast,
@@ -32,6 +37,7 @@ const fastcastSource = RadioSource(
 /// Hosted in their office, so it can be offline.
 const inHouseSource = RadioSource(
   name: 'in-house',
+  label: 'MKR',
   streamUrl: 'https://postiz.tailff2e54.ts.net:8443/listen/mkr/radio.mp3',
   metadataUrl: 'https://postiz.tailff2e54.ts.net:8443/api/nowplaying/mkr',
   parse: parseAzuraCast,
@@ -43,6 +49,10 @@ List<RadioSource> failoverOrder(List<RadioSource> sources, RadioSource first) {
   final start = sources.indexOf(first).clamp(0, sources.length);
   return [...sources.skip(start), ...sources.take(start)];
 }
+
+/// The source after [current], wrapping around.
+RadioSource nextSource(List<RadioSource> sources, RadioSource current) =>
+    failoverOrder(sources, current).skip(1).firstOrNull ?? current;
 
 MediaItem? parseFastcast(Object? json) {
   if (json case {'results': [final Map<String, dynamic> track, ...]}) {
