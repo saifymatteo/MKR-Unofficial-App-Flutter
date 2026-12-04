@@ -1,62 +1,36 @@
-import 'package:audio_service/audio_service.dart';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
+
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
+import 'radio_source.dart';
+
+/// Fetches "now playing" for a [RadioSource]. Mobile, desktop and web share
+/// this one path; audio_service forwards the result to the notification,
+/// lock screen or browser Media Session.
 class AudioMetadata {
-  final _metaURL =
-      'https://usa10.fastcast4u.com:3840/api/v2/history/?limit=3&offset=0&server=1';
+  static final fallbackItem = MediaItem(
+    id: 'fallback',
+    title: 'Various Song',
+    artist: 'Various Artist',
+    isLive: true,
+  );
 
-  MediaItem? _currentMediaItem;
-  MediaItem? get currentMediaItem => _currentMediaItem;
-
-  Future<void> getURLMetadata() async {
+  Future<MediaItem> fetch(RadioSource source) async {
     try {
-      final response = await http.get(Uri.parse(_metaURL));
-
+      final response = await http
+          .get(Uri.parse(source.metadataUrl))
+          .timeout(const Duration(seconds: 8));
       if (response.statusCode == 200) {
-        final body = jsonDecode(response.body)['results'];
-
-        if (body is! List<dynamic>) {
-          return;
-        }
-
-        final firstContent = body[0];
-
-        if (firstContent case {
-          'id': final int? id,
-          'album': final String? album,
-          'author': final String? author,
-          'title': final String? title,
-          'img_url': final String? imageUrl,
-        }) {
-          debugPrint('Album: $album');
-          debugPrint('Artist: $author');
-          debugPrint('Title: $title');
-          debugPrint('ArtURI: $imageUrl');
-
-          _currentMediaItem = MediaItem(
-            id: id.toString(),
-            title: title ?? 'Various Song',
-            album: album,
-            artist: author,
-            artUri: Uri.tryParse(imageUrl ?? ''),
-            isLive: true,
-          );
-        }
+        final item = source.parse(jsonDecode(response.body));
+        if (item != null) return item;
       } else {
-        debugPrint('${response.statusCode}');
-        debugPrint('${response.reasonPhrase}');
+        debugPrint('Metadata ${source.name}: HTTP ${response.statusCode}');
       }
-    } catch (e, s) {
-      debugPrint('Error: $e');
-      debugPrint('Stacktrace: $s');
-
-      _currentMediaItem = MediaItem(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        title: 'Various Song',
-        isLive: true,
-      );
+    } catch (e) {
+      debugPrint('Metadata ${source.name}: $e');
     }
+    return fallbackItem;
   }
 }

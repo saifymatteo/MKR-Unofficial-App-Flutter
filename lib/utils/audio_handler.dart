@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:audio_service/audio_service.dart';
+
 import 'audio_metadata.dart';
+import 'radio_source.dart';
 
 class AudioPlayerHandler extends BaseAudioHandler {
   final audioPlayer = AudioPlayer();
@@ -12,7 +14,8 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
   late Timer timer;
 
-  final _radioURL = 'https://usa10.fastcast4u.com/voicespl';
+  /// The source whose stream loaded. Metadata always comes from this source.
+  RadioSource _source = radioSources.first;
 
   Future<void> initialisePlayer() async {
     // Broadcast that we're loading, and what controls are available.
@@ -22,23 +25,27 @@ class AudioPlayerHandler extends BaseAudioHandler {
         processingState: AudioProcessingState.loading,
       ),
     );
-    periodicUpdateMetadata();
 
-    try {
-      // Connect to the URL
-      await audioPlayer.setUrl(_radioURL);
-
-      // Broadcast that we've finished loading
-      playbackState.add(
-        playbackState.value.copyWith(
-          processingState: AudioProcessingState.ready,
-        ),
-      );
-    } on PlayerException catch (e) {
-      debugPrint('PlayerException: $e');
-    } on PlayerInterruptedException catch (e) {
-      debugPrint('PlayerInterruptedException: $e');
+    // Try each source in order; keep the first stream that loads.
+    for (final source in radioSources) {
+      try {
+        await audioPlayer.setUrl(source.streamUrl);
+        _source = source;
+        debugPrint('Radio source: ${source.name}');
+        break;
+      } on PlayerException catch (e) {
+        debugPrint('PlayerException (${source.name}): $e');
+      } on PlayerInterruptedException catch (e) {
+        debugPrint('PlayerInterruptedException (${source.name}): $e');
+      }
     }
+
+    // Broadcast that we've finished loading
+    playbackState.add(
+      playbackState.value.copyWith(processingState: AudioProcessingState.ready),
+    );
+
+    periodicUpdateMetadata();
 
     audioPlayer.playbackEventStream.listen(
       (event) {},
@@ -54,11 +61,15 @@ class AudioPlayerHandler extends BaseAudioHandler {
     );
   }
 
-  void periodicUpdateMetadata() {
-    timer = Timer.periodic(const Duration(seconds: 10), (timer) async {
-      await audioMetadata.getURLMetadata();
+  Future<void> _updateMetadata() async {
+    final item = await audioMetadata.fetch(_source);
+    if (item != mediaItem.value) mediaItem.add(item);
+  }
 
-      mediaItem.add(audioMetadata.currentMediaItem);
+  void periodicUpdateMetadata() {
+    _updateMetadata();
+    timer = Timer.periodic(const Duration(seconds: 10), (timer) async {
+      await _updateMetadata();
 
       // Jump to the latest stream position every 10 seconds
       if (!playbackState.value.playing) {

@@ -1,0 +1,90 @@
+import 'package:audio_service/audio_service.dart';
+
+/// One place the station can be played from: a stream plus a "now playing" API.
+class RadioSource {
+  const RadioSource({
+    required this.name,
+    required this.streamUrl,
+    required this.metadataUrl,
+    required this.parse,
+  });
+
+  final String name;
+  final String streamUrl;
+  final String metadataUrl;
+
+  /// Turns the decoded JSON of [metadataUrl] into a [MediaItem], or null.
+  final MediaItem? Function(Object? json) parse;
+}
+
+/// Sources in the order the player tries them. Reorder to change the primary.
+const radioSources = [fastcastSource, inHouseSource];
+
+/// Old host. Still on air while MKR moves to its own server.
+const fastcastSource = RadioSource(
+  name: 'fastcast',
+  streamUrl: 'https://usa10.fastcast4u.com/voicespl',
+  metadataUrl: 'https://usa10.fastcast4u.com:3840/api/v2/history/?limit=1&offset=0&server=1',
+  parse: parseFastcast,
+);
+
+/// MKR's own AzuraCast server, as used by mykampusradio.com (Dec 2026).
+/// Hosted in their office, so it can be offline.
+const inHouseSource = RadioSource(
+  name: 'in-house',
+  streamUrl: 'https://postiz.tailff2e54.ts.net:8443/listen/mkr/radio.mp3',
+  metadataUrl: 'https://postiz.tailff2e54.ts.net:8443/api/nowplaying/mkr',
+  parse: parseAzuraCast,
+);
+
+MediaItem? parseFastcast(Object? json) {
+  if (json case {'results': [final Map<String, dynamic> track, ...]}) {
+    return _mediaItem(
+      id: track['id'],
+      title: track['title'],
+      artist: track['author'],
+      album: track['album'],
+      art:
+          track['img_large_url'] ?? track['img_medium_url'] ?? track['img_url'],
+    );
+  }
+  return null;
+}
+
+MediaItem? parseAzuraCast(Object? json) {
+  if (json case {'now_playing': {'song': final Map<String, dynamic> song}}) {
+    if (json['is_online'] == false) return null;
+    return _mediaItem(
+      id: song['id'],
+      title: song['title'],
+      artist: song['artist'],
+      album: song['album'],
+      art: song['art'],
+    );
+  }
+  return null;
+}
+
+MediaItem _mediaItem({
+  required Object? id,
+  required Object? title,
+  required Object? artist,
+  required Object? album,
+  required Object? art,
+}) {
+  String? text(Object? value) =>
+      (value is String && value.trim().isNotEmpty) ? value.trim() : null;
+
+  final titleText = text(title);
+  final artistText = text(artist);
+  return MediaItem(
+    // MediaItem equality is by id only: include the text so a changed song
+    // always counts as a new item.
+    id: '${id ?? ''}|$titleText|$artistText',
+    title: titleText ?? 'Various Song',
+    artist: artistText,
+    album: text(album),
+    artUri: Uri.tryParse(text(art) ?? ''),
+    isLive: true,
+  );
+}
