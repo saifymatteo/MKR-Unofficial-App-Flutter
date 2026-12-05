@@ -115,7 +115,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displayCover => 'Song cover';
 
   @override
-  String get displayWave => 'Audio wave';
+  String get displayWave => 'Audio wave (flat)';
+
+  @override
+  String get displayWaveCircle => 'Audio wave (circular)';
 
   @override
   String get mute => 'Mute';

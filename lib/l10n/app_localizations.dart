@@ -309,8 +309,14 @@ abstract class AppLocalizations {
   /// Player display option
   ///
   /// In en, this message translates to:
-  /// **'Audio wave'**
+  /// **'Audio wave (flat)'**
   String get displayWave;
+
+  /// No description provided for @displayWaveCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio wave (circular)'**
+  String get displayWaveCircle;
 
   /// Volume icon tooltip
   ///

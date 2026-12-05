@@ -114,7 +114,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displayCover => '歌曲封面';
 
   @override
-  String get displayWave => '音频波形';
+  String get displayWave => '音频波形（平直）';
+
+  @override
+  String get displayWaveCircle => '音频波形（环形）';
 
   @override
   String get mute => '静音';

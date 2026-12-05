@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// What the player page shows behind the banner.
-enum PlayerDisplay { logo, cover, wave }
+/// `wave` is the flat wave; its name stays so saved picks still load.
+enum PlayerDisplay { logo, cover, wave, circle }
 
 /// Saved player settings: the display mode and the volume.
 class PlayerPrefs {

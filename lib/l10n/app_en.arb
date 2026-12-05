@@ -140,7 +140,8 @@
   "@displayCover": {
     "description": "Player display option"
   },
-  "displayWave": "Audio wave",
+  "displayWave": "Audio wave (flat)",
+  "displayWaveCircle": "Audio wave (circular)",
   "@displayWave": {
     "description": "Player display option"
   },

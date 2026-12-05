@@ -115,7 +115,10 @@ class AppLocalizationsMs extends AppLocalizations {
   String get displayCover => 'Kulit lagu';
 
   @override
-  String get displayWave => 'Gelombang audio';
+  String get displayWave => 'Gelombang audio (rata)';
+
+  @override
+  String get displayWaveCircle => 'Gelombang audio (bulat)';
 
   @override
   String get mute => 'Senyap';

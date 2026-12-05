@@ -34,7 +34,8 @@
   "playerDisplay": "Paparan pemain",
   "displayLogo": "Logo MKR",
   "displayCover": "Kulit lagu",
-  "displayWave": "Gelombang audio",
+  "displayWave": "Gelombang audio (rata)",
+  "displayWaveCircle": "Gelombang audio (bulat)",
   "mute": "Senyap",
   "unmute": "Nyahsenyap"
 }

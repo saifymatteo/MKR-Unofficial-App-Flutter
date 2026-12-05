@@ -115,7 +115,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get displayCover => 'பாடல் அட்டை';
 
   @override
-  String get displayWave => 'ஒலி அலை';
+  String get displayWave => 'ஒலி அலை (நேர்)';
+
+  @override
+  String get displayWaveCircle => 'ஒலி அலை (வட்டம்)';
 
   @override
   String get mute => 'ஒலியடக்கு';

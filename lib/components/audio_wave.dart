@@ -14,7 +14,11 @@ class AudioWave extends StatefulWidget {
     required this.playing,
     this.spectrum,
     this.peaks = 24,
+    this.circular = false,
   });
+
+  /// Draws the wave around a ring instead of along a line.
+  final bool circular;
 
   final bool playing;
 
@@ -129,14 +133,25 @@ class _AudioWaveState extends State<AudioWave> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size.infinite,
-      painter: _WavePainter(level: _level, bands: _bands, peaks: widget.peaks),
+      painter: _WavePainter(
+        level: _level,
+        bands: _bands,
+        peaks: widget.peaks,
+        circular: widget.circular,
+      ),
     );
   }
 }
 
 class _WavePainter extends CustomPainter {
-  _WavePainter({required this.level, required this.bands, required this.peaks})
-    : super(repaint: Listenable.merge([level, bands]));
+  _WavePainter({
+    required this.level,
+    required this.bands,
+    required this.peaks,
+    required this.circular,
+  }) : super(repaint: Listenable.merge([level, bands]));
+
+  final bool circular;
 
   final Animation<double> level;
   final ValueListenable<List<double>?> bands;
@@ -170,7 +185,14 @@ class _WavePainter extends CustomPainter {
 
     final front = [for (var g = 0; g < groups; g += 2) group(g)];
     final back = [for (var g = 1; g < groups; g += 2) group(g)];
-    final paint = Paint()..shader = _gradient.createShader(Offset.zero & size);
+    Shader shader() => circular
+        ? SweepGradient(
+            // Mirrored, so both sides of the ring match.
+            colors: [..._gradient.colors, ..._gradient.colors.reversed.skip(1)],
+            transform: const GradientRotation(-math.pi / 2),
+          ).createShader(Offset.zero & size)
+        : _gradient.createShader(Offset.zero & size);
+    final paint = Paint()..shader = shader();
 
     _drawLayer(
       canvas,
@@ -186,7 +208,7 @@ class _WavePainter extends CustomPainter {
       front,
       offset: 0,
       width: 0.026,
-      paint: Paint()..shader = _gradient.createShader(Offset.zero & size),
+      paint: Paint()..shader = shader(),
     );
   }
 
@@ -213,7 +235,9 @@ class _WavePainter extends CustomPainter {
         // A power makes loud groups stand out over quiet ones.
         final amp = 0.03 + 0.97 * math.pow(peaks01[k], 1.4);
         // Half bell, half spike: round shoulders with a pointed tip.
-        final d = (x - at).abs() / width;
+        // The ring spreads each half over a half-circle, so peaks there
+        // need more width to look as round as on the line.
+        final d = (x - at).abs() / (circular ? width * 1.8 : width);
         final shape = 0.6 * math.exp(-d * d / 2) + 0.4 * math.exp(-d);
         // The tallest nearby peak wins, so peaks stay apart.
         h = math.max(h, amp * shape);
@@ -221,25 +245,52 @@ class _WavePainter extends CustomPainter {
       // A soft hairline wobble along the line, as in a real recording.
       final ripple = 0.02 * (1 + math.sin(x * 70)) * 0.5;
       // Taper to a point at both ends.
-      final taper = math.pow(math.sin(math.pi * x), 0.7).toDouble();
+      final taper = circular
+          ? 1.0
+          : math.pow(math.sin(math.pi * x), 0.7).toDouble();
       return (_flat + (math.min(h, 1.0) + ripple) * on) * taper;
     }
 
-    final top = [
-      for (var s = 0; s <= steps; s++)
-        Offset(size.width * s / steps, mid - height(s / steps) * mid),
-    ];
-    final path = Path()..moveTo(top.first.dx, mid);
-    for (final p in top) {
-      path.lineTo(p.dx, p.dy);
+    final Path path;
+    if (circular) {
+      // Around a ring: the spectrum runs down the right side and mirrors
+      // up the left, so bass sits at the top and the seam never shows.
+      final centre = size.center(Offset.zero);
+      final ring = size.shortestSide * 0.3;
+      final reach = size.shortestSide / 2 - ring;
+      final points = 2 * steps;
+      Offset at(int s, double sign) {
+        final angle = -math.pi / 2 + 2 * math.pi * s / points;
+        final t = s <= steps ? s / steps : (points - s) / steps;
+        // Inward peaks are shorter, so the centre stays open.
+        final r = ring + sign * height(t) * reach * (sign > 0 ? 1 : 0.2);
+        return centre + Offset(math.cos(angle), math.sin(angle)) * r;
+      }
+
+      path = Path()
+        ..addPolygon([for (var s = 0; s < points; s++) at(s, 1)], true);
+      // The inner edge, as a hole (even-odd fill).
+      path
+        ..addPolygon([for (var s = 0; s < points; s++) at(s, -1)], true)
+        ..fillType = PathFillType.evenOdd;
+    } else {
+      final top = [
+        for (var s = 0; s <= steps; s++)
+          Offset(size.width * s / steps, mid - height(s / steps) * mid),
+      ];
+      path = Path()..moveTo(top.first.dx, mid);
+      for (final p in top) {
+        path.lineTo(p.dx, p.dy);
+      }
+      for (final p in top.reversed) {
+        path.lineTo(p.dx, 2 * mid - p.dy);
+      }
+      path.close();
     }
-    for (final p in top.reversed) {
-      path.lineTo(p.dx, 2 * mid - p.dy);
-    }
-    path.close();
     canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(_WavePainter old) => old.peaks != peaks;
+  bool shouldRepaint(_WavePainter old) =>
+      old.peaks != peaks || old.circular != circular;
 }

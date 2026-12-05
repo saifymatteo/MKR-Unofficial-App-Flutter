@@ -88,6 +88,7 @@ class SettingScreen extends StatelessWidget {
                     PlayerDisplay.logo: l10n.displayLogo,
                     PlayerDisplay.cover: l10n.displayCover,
                     PlayerDisplay.wave: l10n.displayWave,
+                    PlayerDisplay.circle: l10n.displayWaveCircle,
                   },
                   onSelected: PlayerPrefs.setDisplay,
                 ),

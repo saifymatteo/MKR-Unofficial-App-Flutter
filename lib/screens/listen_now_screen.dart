@@ -25,6 +25,10 @@ class ListenNowScreen extends StatelessWidget {
           PlayerDisplay.logo => const _Logo(),
           PlayerDisplay.cover => _CoverDisplay(audioHandler: audioHandler),
           PlayerDisplay.wave => _WaveDisplay(audioHandler: audioHandler),
+          PlayerDisplay.circle => _WaveDisplay(
+            audioHandler: audioHandler,
+            circular: true,
+          ),
         },
       ),
     );
@@ -142,9 +146,10 @@ class _CoverDisplay extends StatelessWidget {
 }
 
 class _WaveDisplay extends StatelessWidget {
-  const _WaveDisplay({required this.audioHandler});
+  const _WaveDisplay({required this.audioHandler, this.circular = false});
 
   final AudioHandler audioHandler;
+  final bool circular;
 
   @override
   Widget build(BuildContext context) {
@@ -155,12 +160,16 @@ class _WaveDisplay extends StatelessWidget {
           widthFactor: 0.9,
           child: SizedBox(
             // Tall, but never more than half the free height.
-            height: (MediaQuery.sizeOf(context).height * 0.4).clamp(160, 360),
+            // The ring needs a square, so it gets more height.
+            height: circular
+                ? (MediaQuery.sizeOf(context).height * 0.55).clamp(240, 480)
+                : (MediaQuery.sizeOf(context).height * 0.4).clamp(160, 360),
             child: StreamBuilder<PlaybackState>(
               stream: audioHandler.playbackState,
               builder: (context, snapshot) => AudioWave(
                 playing: snapshot.data?.playing ?? false,
                 spectrum: audioSpectrum,
+                circular: circular,
               ),
             ),
           ),

@@ -34,7 +34,8 @@
   "playerDisplay": "播放器显示",
   "displayLogo": "MKR 标志",
   "displayCover": "歌曲封面",
-  "displayWave": "音频波形",
+  "displayWave": "音频波形（平直）",
+  "displayWaveCircle": "音频波形（环形）",
   "mute": "静音",
   "unmute": "取消静音"
 }
