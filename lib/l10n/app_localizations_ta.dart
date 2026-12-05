@@ -95,4 +95,19 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get allSourcesFailed =>
       'எந்த ஒலிபரப்பு மூலத்தையும் அணுக முடியவில்லை. மீண்டும் முயல இயக்கு என்பதைத் தட்டவும்.';
+
+  @override
+  String get volume => 'ஒலியளவு';
+
+  @override
+  String get playerDisplay => 'இயக்கி காட்சி';
+
+  @override
+  String get displayLogo => 'MKR சின்னம்';
+
+  @override
+  String get displayCover => 'பாடல் அட்டை';
+
+  @override
+  String get displayWave => 'ஒலி அலை';
 }

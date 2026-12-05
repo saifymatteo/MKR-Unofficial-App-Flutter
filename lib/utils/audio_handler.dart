@@ -7,6 +7,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'audio_metadata.dart';
+import 'player_prefs.dart';
 import 'radio_source.dart';
 
 class AudioPlayerHandler extends BaseAudioHandler {
@@ -29,6 +30,13 @@ class AudioPlayerHandler extends BaseAudioHandler {
         controls: [MediaControl.play],
         processingState: AudioProcessingState.loading,
       ),
+    );
+
+    // The banner's slider writes PlayerPrefs.volume; apply it here so the
+    // setting reaches every platform's player.
+    unawaited(audioPlayer.setVolume(PlayerPrefs.volume.value));
+    PlayerPrefs.volume.addListener(
+      () => audioPlayer.setVolume(PlayerPrefs.volume.value),
     );
 
     await _loadFrom(await _savedSource());

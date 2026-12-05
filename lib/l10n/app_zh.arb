@@ -27,5 +27,10 @@
   "sectionPlayback": "播放设置",
   "streamSource": "音源",
   "sourceFallback": "{failed} 不可用。正在从 {source} 播放。",
-  "allSourcesFailed": "无法连接任何音源。请点按播放重试。"
+  "allSourcesFailed": "无法连接任何音源。请点按播放重试。",
+  "volume": "音量",
+  "playerDisplay": "播放器显示",
+  "displayLogo": "MKR 标志",
+  "displayCover": "歌曲封面",
+  "displayWave": "音频波形"
 }

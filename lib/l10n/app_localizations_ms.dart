@@ -95,4 +95,19 @@ class AppLocalizationsMs extends AppLocalizations {
   @override
   String get allSourcesFailed =>
       'Tiada sumber strim boleh dicapai. Tekan Main untuk cuba lagi.';
+
+  @override
+  String get volume => 'Kelantangan';
+
+  @override
+  String get playerDisplay => 'Paparan pemain';
+
+  @override
+  String get displayLogo => 'Logo MKR';
+
+  @override
+  String get displayCover => 'Kulit lagu';
+
+  @override
+  String get displayWave => 'Gelombang audio';
 }

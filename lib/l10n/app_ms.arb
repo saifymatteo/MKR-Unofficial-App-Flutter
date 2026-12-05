@@ -27,5 +27,10 @@
   "sectionPlayback": "Main Balik",
   "streamSource": "Sumber strim",
   "sourceFallback": "{failed} tidak tersedia. Dimainkan dari {source}.",
-  "allSourcesFailed": "Tiada sumber strim boleh dicapai. Tekan Main untuk cuba lagi."
+  "allSourcesFailed": "Tiada sumber strim boleh dicapai. Tekan Main untuk cuba lagi.",
+  "volume": "Kelantangan",
+  "playerDisplay": "Paparan pemain",
+  "displayLogo": "Logo MKR",
+  "displayCover": "Kulit lagu",
+  "displayWave": "Gelombang audio"
 }

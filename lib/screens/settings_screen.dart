@@ -4,6 +4,7 @@ import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:mkr_flutter/l10n/app_localizations.dart';
 import 'package:mkr_flutter/utils/app_locale.dart';
 import 'package:mkr_flutter/utils/constant.dart';
+import 'package:mkr_flutter/utils/player_prefs.dart';
 import 'package:mkr_flutter/utils/radio_source.dart';
 
 /// Language names in their own script, so users can find theirs.
@@ -75,6 +76,20 @@ class SettingScreen extends StatelessWidget {
               ),
               const Divider(height: 32),
               _SectionHeader(l10n.sectionPlayback),
+              ValueListenableBuilder(
+                valueListenable: PlayerPrefs.display,
+                builder: (_, display, child) => _MenuRow<PlayerDisplay>(
+                  icon: Icons.wallpaper,
+                  title: l10n.playerDisplay,
+                  value: display,
+                  options: {
+                    PlayerDisplay.cover: l10n.displayCover,
+                    PlayerDisplay.wave: l10n.displayWave,
+                    PlayerDisplay.logo: l10n.displayLogo,
+                  },
+                  onSelected: PlayerPrefs.setDisplay,
+                ),
+              ),
               StreamBuilder<dynamic>(
                 stream: audioHandler.customState,
                 builder: (context, snapshot) {

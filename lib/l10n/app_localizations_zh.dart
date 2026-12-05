@@ -94,4 +94,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get allSourcesFailed => '无法连接任何音源。请点按播放重试。';
+
+  @override
+  String get volume => '音量';
+
+  @override
+  String get playerDisplay => '播放器显示';
+
+  @override
+  String get displayLogo => 'MKR 标志';
+
+  @override
+  String get displayCover => '歌曲封面';
+
+  @override
+  String get displayWave => '音频波形';
 }

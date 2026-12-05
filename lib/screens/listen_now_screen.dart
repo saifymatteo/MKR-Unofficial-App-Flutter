@@ -1,126 +1,150 @@
-import 'package:adaptive_theme/adaptive_theme.dart';
+import 'dart:ui';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
-import 'package:loading_animation_widget/loading_animation_widget.dart';
+import 'package:mkr_flutter/components/audio_wave.dart';
 import 'package:mkr_flutter/utils/constant.dart';
-import 'package:mkr_flutter/utils/radio_source.dart';
-import 'package:mkr_flutter/l10n/app_localizations.dart';
+import 'package:mkr_flutter/utils/player_prefs.dart';
 
+/// The player page. It shows the display picked in Settings; the floating
+/// banner (in MainScreen) holds the song info and controls.
 class ListenNowScreen extends StatelessWidget {
   const ListenNowScreen({super.key, required this.audioHandler});
 
   final AudioHandler audioHandler;
 
+  /// Space kept free at the bottom so the banner does not hide the display.
+  static const _bannerSpace = 170.0;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Center: without it the Column shrinks to the logo's width and sits
-      // left until the full-width metadata Row appears.
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(left: 80, right: 80),
-              child: Image(image: AssetImage('images/MKR-logo-long-blue.png')),
-            ),
-            StreamBuilder<MediaItem?>(
-              stream: audioHandler.mediaItem,
-              builder: (context, snapshot) {
-                final l10n = AppLocalizations.of(context);
-                final artistSong = snapshot.data?.artist ?? l10n.variousArtist;
-                final rawTitle = snapshot.data?.title;
-                final titleSong =
-                    (rawTitle == null || rawTitle == kUnknownTitle)
-                    ? l10n.variousSong
-                    : rawTitle;
-                final albumSong = snapshot.data?.album;
-                final artUri = snapshot.data?.artUri;
+      body: ValueListenableBuilder(
+        valueListenable: PlayerPrefs.display,
+        builder: (context, display, _) => switch (display) {
+          PlayerDisplay.logo => const _Logo(),
+          PlayerDisplay.cover => _CoverDisplay(audioHandler: audioHandler),
+          PlayerDisplay.wave => _WaveDisplay(audioHandler: audioHandler),
+        },
+      ),
+    );
+  }
+}
 
-                return Padding(
-                  padding: const EdgeInsets.only(left: 30, right: 30),
-                  child: (!snapshot.hasData)
-                      ? LoadingAnimationWidget.waveDots(
-                          color: kMKRColorMain,
-                          size: 40,
-                        )
-                      : ValueListenableBuilder(
-                          valueListenable: AdaptiveTheme.of(context)
-                              .modeChangeNotifier,
-                          builder: (_, mode, child) {
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (artUri != null) ...[
-                                  Image.network(
-                                    artUri.toString(),
-                                    width: 80,
-                                    height: 80,
-                                    errorBuilder: (_, _, _) => const Image(
-                                      image: AssetImage(
-                                        'images/MKR-logo-small-blue.png',
-                                      ),
-                                      width: 80,
-                                      height: 80,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 20),
-                                ],
-                                Flexible(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        titleSong,
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              (mode == AdaptiveThemeMode.dark)
-                                              ? kMKRColorMainLight
-                                              : kMKRColorMain,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        artistSong,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          color:
-                                              (mode == AdaptiveThemeMode.dark)
-                                              ? kMKRColorMain
-                                              : kMKRColorMainDark,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      if (albumSong != null &&
-                                          albumSong != titleSong)
-                                        Text(
-                                          albumSong,
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            color: Colors.grey,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
+class _Logo extends StatelessWidget {
+  const _Logo();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: ListenNowScreen._bannerSpace),
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: 0.6,
+          child: Image(image: AssetImage('images/MKR-logo-long-blue.png')),
+        ),
+      ),
+    );
+  }
+}
+
+/// The cover at about 70% width over a blurred, dimmed copy of itself,
+/// like Spotify and Apple Music. Falls back to the logo with no cover.
+class _CoverDisplay extends StatelessWidget {
+  const _CoverDisplay({required this.audioHandler});
+
+  final AudioHandler audioHandler;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<MediaItem?>(
+      stream: audioHandler.mediaItem,
+      builder: (context, snapshot) {
+        final art = snapshot.data?.artUri?.toString();
+        if (art == null) return const _Logo();
+        final image = NetworkImage(art);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+              child: Image(
+                image: image,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox(),
+              ),
+            ),
+            const ColoredBox(color: Color(0x66000000)),
+            Padding(
+              padding: const EdgeInsets.only(
+                top: 24,
+                bottom: ListenNowScreen._bannerSpace,
+              ),
+              child: Center(
+                child: FractionallySizedBox(
+                  widthFactor: 0.7,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x66000000),
+                              blurRadius: 32,
+                              offset: Offset(0, 12),
+                            ),
+                          ],
                         ),
-                );
-              },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image(
+                            image: image,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Image(
+                              image: AssetImage(
+                                'images/MKR-logo-small-blue.png',
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
+        );
+      },
+    );
+  }
+}
+
+class _WaveDisplay extends StatelessWidget {
+  const _WaveDisplay({required this.audioHandler});
+
+  final AudioHandler audioHandler;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ListenNowScreen._bannerSpace),
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: 0.8,
+          child: SizedBox(
+            height: 160,
+            child: StreamBuilder<PlaybackState>(
+              stream: audioHandler.playbackState,
+              builder: (context, snapshot) => AudioWave(
+                playing: snapshot.data?.playing ?? false,
+                color: kMKRColorMain,
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -95,4 +95,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get allSourcesFailed =>
       'No stream source is reachable. Tap Play to try again.';
+
+  @override
+  String get volume => 'Volume';
+
+  @override
+  String get playerDisplay => 'Player display';
+
+  @override
+  String get displayLogo => 'MKR logo';
+
+  @override
+  String get displayCover => 'Song cover';
+
+  @override
+  String get displayWave => 'Audio wave';
 }

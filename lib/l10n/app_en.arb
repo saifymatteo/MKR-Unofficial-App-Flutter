@@ -121,5 +121,25 @@
   "allSourcesFailed": "No stream source is reachable. Tap Play to try again.",
   "@allSourcesFailed": {
     "description": "Toast when every stream source fails"
+  },
+  "volume": "Volume",
+  "@volume": {
+    "description": "Volume slider label"
+  },
+  "playerDisplay": "Player display",
+  "@playerDisplay": {
+    "description": "Settings row: what the player page shows"
+  },
+  "displayLogo": "MKR logo",
+  "@displayLogo": {
+    "description": "Player display option"
+  },
+  "displayCover": "Song cover",
+  "@displayCover": {
+    "description": "Player display option"
+  },
+  "displayWave": "Audio wave",
+  "@displayWave": {
+    "description": "Player display option"
   }
 }

@@ -269,6 +269,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No stream source is reachable. Tap Play to try again.'**
   String get allSourcesFailed;
+
+  /// Volume slider label
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get volume;
+
+  /// Settings row: what the player page shows
+  ///
+  /// In en, this message translates to:
+  /// **'Player display'**
+  String get playerDisplay;
+
+  /// Player display option
+  ///
+  /// In en, this message translates to:
+  /// **'MKR logo'**
+  String get displayLogo;
+
+  /// Player display option
+  ///
+  /// In en, this message translates to:
+  /// **'Song cover'**
+  String get displayCover;
+
+  /// Player display option
+  ///
+  /// In en, this message translates to:
+  /// **'Audio wave'**
+  String get displayWave;
 }
 
 class _AppLocalizationsDelegate

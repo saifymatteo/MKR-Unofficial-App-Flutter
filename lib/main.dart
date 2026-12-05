@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/app_locale.dart';
+import 'utils/player_prefs.dart';
 import 'utils/radio_source.dart';
 import 'components/toast.dart';
 import 'package:audio_service/audio_service.dart';
@@ -45,6 +46,8 @@ Future<void> main() async {
 
   final playerHandler = AudioPlayerHandler();
   playerHandler.customEvent.listen(_showMessage);
+  // Load the saved volume first, so the player starts at that level.
+  await PlayerPrefs.load();
   await playerHandler.initialisePlayer();
 
   _audioHandler = await AudioService.init(
