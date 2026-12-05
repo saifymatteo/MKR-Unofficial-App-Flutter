@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 
 /// A smooth "mountain range" wave, mirrored top and bottom, with a light-cyan
 /// to blue gradient. With a [spectrum], each peak follows the loudness of one
-/// pitch band (bass on the left, treble on the right). Without one, or before
-/// data arrives, it moves on its own. It settles low when paused.
+/// pitch band (bass on the left, treble on the right). It is a flat line
+/// until audio plays, and eases back to flat on pause.
 class AudioWave extends StatefulWidget {
   const AudioWave({
     super.key,
@@ -29,11 +29,6 @@ class AudioWave extends StatefulWidget {
 }
 
 class _AudioWaveState extends State<AudioWave> with TickerProviderStateMixin {
-  late final _time = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 8),
-  )..repeat();
-
   /// 1 while playing, eases to 0 on pause.
   late final _level = AnimationController(
     vsync: this,
@@ -111,7 +106,14 @@ class _AudioWaveState extends State<AudioWave> with TickerProviderStateMixin {
     super.didUpdateWidget(old);
     if (old.spectrum != widget.spectrum) _listen();
     if (old.playing != widget.playing) {
-      widget.playing ? _level.forward() : _level.reverse();
+      if (widget.playing) {
+        _level.forward();
+      } else {
+        // The next play starts flat, not from the last song's shape.
+        _level.reverse().whenComplete(() {
+          if (!widget.playing && mounted) _bands.value = null;
+        });
+      }
     }
   }
 
@@ -119,7 +121,6 @@ class _AudioWaveState extends State<AudioWave> with TickerProviderStateMixin {
   void dispose() {
     _subscription?.cancel();
     _bands.dispose();
-    _time.dispose();
     _level.dispose();
     super.dispose();
   }
@@ -128,28 +129,21 @@ class _AudioWaveState extends State<AudioWave> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size.infinite,
-      painter: _WavePainter(
-        time: _time,
-        level: _level,
-        bands: _bands,
-        peaks: widget.peaks,
-      ),
+      painter: _WavePainter(level: _level, bands: _bands, peaks: widget.peaks),
     );
   }
 }
 
 class _WavePainter extends CustomPainter {
-  _WavePainter({
-    required this.time,
-    required this.level,
-    required this.bands,
-    required this.peaks,
-  }) : super(repaint: Listenable.merge([time, level, bands]));
+  _WavePainter({required this.level, required this.bands, required this.peaks})
+    : super(repaint: Listenable.merge([level, bands]));
 
-  final Animation<double> time;
   final Animation<double> level;
   final ValueListenable<List<double>?> bands;
   final int peaks;
+
+  /// Half-height of the idle line, as a share of the half-height.
+  static const _flat = 0.02;
 
   static const _gradient = LinearGradient(
     colors: [Color(0xFFA6E3FB), Color(0xFF6BB8F5), Color(0xFF3B4FE0)],
@@ -157,26 +151,18 @@ class _WavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = time.value * 2 * math.pi;
     final mid = size.height / 2;
 
     // Heights 0..1 for each control point; the ends taper to the midline.
     final heights = List.generate(peaks + 1, (i) {
       final x = i / peaks;
       final taper = math.sin(math.pi * x); // 0 at both ends
-      final wave =
-          (math.sin(t * 2 + x * 11) +
-              math.sin(t * 3 + x * 23) * 0.6 +
-              math.sin(t * 5 + x * 37) * 0.35) /
-          1.95;
-      // Real audio when we have it; otherwise built-in motion.
-      // A power above 1 keeps clear peaks without flattening the rest.
+      // Flat (a hairline) until real audio data arrives.
       final live = bands.value;
-      final loudness = live != null && i < live.length
-          ? live[i]
-          : math.pow(wave.abs(), 1.3).toDouble();
-      final playingHeight = 0.18 + 0.82 * loudness;
-      final h = 0.12 + (playingHeight - 0.12) * level.value;
+      final playingHeight = live != null && i < live.length
+          ? 0.18 + 0.82 * live[i]
+          : _flat;
+      final h = _flat + (playingHeight - _flat) * level.value;
       return h * (0.4 + 0.6 * taper) * (i == 0 || i == peaks ? 0 : 1);
     });
 
