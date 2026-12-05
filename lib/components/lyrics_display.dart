@@ -46,11 +46,14 @@ class LyricsDisplay extends StatelessWidget {
             ),
             builder: (context, lyrics) {
               final l10n = AppLocalizations.of(context);
+              // The song name under the note shows which song was checked,
+              // so a new song with no lyrics still looks different.
+              final song = '${item.title} · ${item.artist}';
               if (lyrics.connectionState != ConnectionState.done) {
-                return _Note(l10n.lyricsLoading);
+                return _Note(l10n.lyricsLoading, song: song, busy: true);
               }
               final found = lyrics.data;
-              if (found == null) return _Note(l10n.lyricsNone);
+              if (found == null) return _Note(l10n.lyricsNone, song: song);
               final started = item.extras?[kStartedAt];
               if (found.synced.isNotEmpty && started is int) {
                 return _SyncedLyrics(
@@ -68,17 +71,47 @@ class LyricsDisplay extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {this.song, this.busy = false});
   final String text;
+  final String? song;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Center(
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyLarge
-            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (busy) ...[
+            SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: kMKRColorMain,
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+          ),
+          if (song != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              song!,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: muted.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
