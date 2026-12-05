@@ -26,15 +26,12 @@ class LyricsDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    // No side padding here: the scroll area spans the page, so its scroll
+    // bar sits at the page edge, not on the lyrics. _LyricsScroll centres
+    // and pads the text itself.
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, top, 24, bottomSpace),
-      child: Center(
-        child: ConstrainedBox(
-          // A readable line length, centred on wide screens.
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: _songLyrics(),
-        ),
-      ),
+      padding: EdgeInsets.only(top: top, bottom: bottomSpace),
+      child: _songLyrics(),
     );
   }
 
@@ -92,37 +89,40 @@ class _Note extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (busy) ...[
-            SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: kMKRColorMain,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (busy) ...[
+              SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: kMKRColorMain,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-          ),
-          if (song != null) ...[
-            const SizedBox(height: 6),
+              const SizedBox(height: 16),
+            ],
             Text(
-              song!,
+              text,
               textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: muted.withValues(alpha: 0.7),
-              ),
+              style: theme.textTheme.bodyLarge?.copyWith(color: muted),
             ),
+            if (song != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                song!,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: muted.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -134,14 +134,11 @@ class _PlainLyrics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _FadeEdges(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 32),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.8),
-        ),
+    return _LyricsScroll(
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.8),
       ),
     );
   }
@@ -222,63 +219,81 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
         _userScrolledAt = DateTime.now();
         return false;
       },
-      child: _FadeEdges(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 32),
-          child: Column(
-            children: [
-              for (var i = 0; i < widget.lines.length; i++)
-                Padding(
-                  key: _keys[i],
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 300),
+      child: _LyricsScroll(
+        child: Column(
+          children: [
+            for (var i = 0; i < widget.lines.length; i++)
+              Padding(
+                key: _keys[i],
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 300),
+                  textAlign: TextAlign.center,
+                  style: i == _index
+                      ? style.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: kMKRColorMain,
+                        )
+                      : style.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                  // An empty lyric line is a music break.
+                  child: Text(
+                    widget.lines[i].text.isEmpty ? '♪' : widget.lines[i].text,
                     textAlign: TextAlign.center,
-                    style: i == _index
-                        ? style.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: kMKRColorMain,
-                          )
-                        : style.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: scheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                    // An empty lyric line is a music break.
-                    child: Text(
-                      widget.lines[i].text.isEmpty ? '♪' : widget.lines[i].text,
-                      textAlign: TextAlign.center,
-                    ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Fades the top and bottom of a scrolling list into the page.
-class _FadeEdges extends StatelessWidget {
-  const _FadeEdges({required this.child});
+/// The scrolling area for lyrics: full page width, with the text centred
+/// in a readable column. The fade is a fixed band at each edge, and the
+/// list has more padding than the band, so the first and last lines can
+/// scroll fully clear of the fade.
+class _LyricsScroll extends StatelessWidget {
+  const _LyricsScroll({required this.child});
   final Widget child;
+
+  /// Height of the fade at the top and the bottom.
+  static const _fade = 40.0;
 
   @override
   Widget build(BuildContext context) {
     return ShaderMask(
       blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Colors.transparent,
-          Colors.black,
-          Colors.black,
-          Colors.transparent,
-        ],
-        stops: [0, 0.08, 0.92, 1],
-      ).createShader(rect),
-      child: child,
+      shaderCallback: (rect) {
+        final edge = (_fade / rect.height).clamp(0.0, 0.5);
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [
+            Colors.transparent,
+            Colors.black,
+            Colors.black,
+            Colors.transparent,
+          ],
+          stops: [0, edge, 1 - edge, 1],
+        ).createShader(rect);
+      },
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: _fade + 16),
+        child: Center(
+          child: ConstrainedBox(
+            // A readable line length, centred on wide screens.
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
