@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:audio_service/audio_service.dart';
@@ -107,34 +108,34 @@ class _CoverDisplay extends StatelessWidget {
                 top: top + 16,
                 bottom: ListenNowScreen._bannerSpace,
               ),
-              child: Center(
-                child: FractionallySizedBox(
-                  widthFactor: 0.7,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x66000000),
-                              blurRadius: 32,
-                              offset: Offset(0, 12),
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image(
-                            image: image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Image(
-                              image: AssetImage(
-                                'images/MKR-logo-small-blue.png',
-                              ),
-                            ),
+              // A square: 70% of the width, at most 420px, and never taller
+              // than the free space. A forced width would beat the 420px cap.
+              child: LayoutBuilder(
+                builder: (context, box) => Center(
+                  child: SizedBox.square(
+                    dimension: [
+                      box.maxWidth * 0.7,
+                      420.0,
+                      box.maxHeight,
+                    ].reduce(math.min),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x66000000),
+                            blurRadius: 32,
+                            offset: Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image(
+                          image: image,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Image(
+                            image: AssetImage('images/MKR-logo-small-blue.png'),
                           ),
                         ),
                       ),
