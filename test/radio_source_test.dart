@@ -74,4 +74,25 @@ void main() {
     expect(nextSource(sources, inHouseSource), fastcastSource);
     expect(nextSource(sources, fastcastSource), inHouseSource);
   });
+
+  test('fastcast keeps the medium cover as a backup, skips empty URLs', () {
+    track(Map<String, dynamic> imgs) => parseFastcast({
+      'results': [
+        {'id': 1, 'title': 'T', 'author': 'A', ...imgs},
+      ],
+    })!;
+    final both = track({
+      'img_large_url': 'https://x/l',
+      'img_medium_url': 'https://x/m',
+    });
+    expect(both.artUri.toString(), 'https://x/l');
+    expect(both.extras?[kArtAlt], 'https://x/m');
+
+    final emptyLarge = track({
+      'img_large_url': '',
+      'img_medium_url': 'https://x/m',
+    });
+    expect(emptyLarge.artUri.toString(), 'https://x/m');
+    expect(emptyLarge.extras?[kArtAlt], isNull);
+  });
 }

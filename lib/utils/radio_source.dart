@@ -28,6 +28,11 @@ const kUnknownTitle = 'Various Song';
 /// [MediaItem.extras] key: when the song started on air, in Unix ms.
 const kStartedAt = 'startedAt';
 
+/// [MediaItem.extras] key: a second cover URL to use when the main one is
+/// tiny. FastCast's "large" cover is sometimes a 67x100 thumbnail while its
+/// "medium" one is 335x500.
+const kArtAlt = 'artAlt';
+
 /// Messages from the audio handler; the UI turns them into translated text.
 sealed class SourceEvent {
   const SourceEvent();
@@ -85,8 +90,12 @@ MediaItem? parseFastcast(Object? json) {
       title: track['title'],
       artist: track['author'],
       album: track['album'],
-      art:
-          track['img_large_url'] ?? track['img_medium_url'] ?? track['img_url'],
+      art: [track['img_large_url'], track['img_medium_url'], track['img_url']]
+          .firstWhere(
+            (url) => url is String && url.trim().isNotEmpty,
+            orElse: () => null,
+          ),
+      artAlt: track['img_medium_url'],
       startedMs: track['ts'],
       lengthMs: track['length'],
     );
@@ -119,6 +128,7 @@ MediaItem _mediaItem({
   required Object? artist,
   required Object? album,
   required Object? art,
+  Object? artAlt,
   Object? startedMs,
   Object? lengthMs,
 }) {
@@ -137,6 +147,9 @@ MediaItem _mediaItem({
     artUri: Uri.tryParse(text(art) ?? ''),
     isLive: true,
     duration: lengthMs is num ? Duration(milliseconds: lengthMs.round()) : null,
-    extras: {if (startedMs is num) kStartedAt: startedMs.round()},
+    extras: {
+      if (startedMs is num) kStartedAt: startedMs.round(),
+      if (text(artAlt) case final alt? when alt != text(art)) kArtAlt: alt,
+    },
   );
 }
