@@ -121,6 +121,15 @@ class AppLocalizationsMs extends AppLocalizations {
   String get displayWaveCircle => 'Gelombang audio (bulat)';
 
   @override
+  String get displayLyrics => 'Lirik';
+
+  @override
+  String get lyricsLoading => 'Mencari lirik…';
+
+  @override
+  String get lyricsNone => 'Tiada lirik untuk lagu ini';
+
+  @override
   String get mute => 'Senyap';
 
   @override

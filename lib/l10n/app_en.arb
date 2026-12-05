@@ -142,6 +142,9 @@
   },
   "displayWave": "Audio wave (flat)",
   "displayWaveCircle": "Audio wave (circular)",
+  "displayLyrics": "Lyrics",
+  "lyricsLoading": "Looking for lyrics…",
+  "lyricsNone": "No lyrics for this song",
   "@displayWave": {
     "description": "Player display option"
   },

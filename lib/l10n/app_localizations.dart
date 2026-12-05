@@ -318,6 +318,24 @@ abstract class AppLocalizations {
   /// **'Audio wave (circular)'**
   String get displayWaveCircle;
 
+  /// No description provided for @displayLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get displayLyrics;
+
+  /// No description provided for @lyricsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for lyrics…'**
+  String get lyricsLoading;
+
+  /// No description provided for @lyricsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics for this song'**
+  String get lyricsNone;
+
   /// Volume icon tooltip
   ///
   /// In en, this message translates to:

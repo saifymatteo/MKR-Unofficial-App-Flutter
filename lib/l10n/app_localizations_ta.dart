@@ -121,6 +121,15 @@ class AppLocalizationsTa extends AppLocalizations {
   String get displayWaveCircle => 'ஒலி அலை (வட்டம்)';
 
   @override
+  String get displayLyrics => 'பாடல் வரிகள்';
+
+  @override
+  String get lyricsLoading => 'பாடல் வரிகளைத் தேடுகிறது…';
+
+  @override
+  String get lyricsNone => 'இந்தப் பாடலுக்கு வரிகள் இல்லை';
+
+  @override
   String get mute => 'ஒலியடக்கு';
 
   @override

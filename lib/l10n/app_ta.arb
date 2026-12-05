@@ -36,6 +36,9 @@
   "displayCover": "பாடல் அட்டை",
   "displayWave": "ஒலி அலை (நேர்)",
   "displayWaveCircle": "ஒலி அலை (வட்டம்)",
+  "displayLyrics": "பாடல் வரிகள்",
+  "lyricsLoading": "பாடல் வரிகளைத் தேடுகிறது…",
+  "lyricsNone": "இந்தப் பாடலுக்கு வரிகள் இல்லை",
   "mute": "ஒலியடக்கு",
   "unmute": "ஒலி இயக்கு"
 }

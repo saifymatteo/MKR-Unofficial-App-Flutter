@@ -36,6 +36,9 @@
   "displayCover": "Kulit lagu",
   "displayWave": "Gelombang audio (rata)",
   "displayWaveCircle": "Gelombang audio (bulat)",
+  "displayLyrics": "Lirik",
+  "lyricsLoading": "Mencari lirik…",
+  "lyricsNone": "Tiada lirik untuk lagu ini",
   "mute": "Senyap",
   "unmute": "Nyahsenyap"
 }

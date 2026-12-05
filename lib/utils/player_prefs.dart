@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// What the player page shows behind the banner.
 /// `wave` is the flat wave; its name stays so saved picks still load.
-enum PlayerDisplay { logo, cover, wave, circle }
+enum PlayerDisplay { logo, cover, wave, circle, lyrics }
 
 /// Saved player settings: the display mode and the volume.
 class PlayerPrefs {

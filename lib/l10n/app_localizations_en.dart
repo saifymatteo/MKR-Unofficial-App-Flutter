@@ -121,6 +121,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displayWaveCircle => 'Audio wave (circular)';
 
   @override
+  String get displayLyrics => 'Lyrics';
+
+  @override
+  String get lyricsLoading => 'Looking for lyrics…';
+
+  @override
+  String get lyricsNone => 'No lyrics for this song';
+
+  @override
   String get mute => 'Mute';
 
   @override

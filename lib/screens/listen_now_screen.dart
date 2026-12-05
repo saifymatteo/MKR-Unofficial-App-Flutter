@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:mkr_flutter/components/audio_wave.dart';
+import 'package:mkr_flutter/components/lyrics_display.dart';
 import 'package:mkr_flutter/utils/audio_handler.dart';
 import 'package:mkr_flutter/utils/player_prefs.dart';
 
@@ -25,6 +26,10 @@ class ListenNowScreen extends StatelessWidget {
           PlayerDisplay.logo => const _Logo(),
           PlayerDisplay.cover => _CoverDisplay(audioHandler: audioHandler),
           PlayerDisplay.wave => _WaveDisplay(audioHandler: audioHandler),
+          PlayerDisplay.lyrics => LyricsDisplay(
+            audioHandler: audioHandler,
+            bottomSpace: _bannerSpace,
+          ),
           PlayerDisplay.circle => _WaveDisplay(
             audioHandler: audioHandler,
             circular: true,

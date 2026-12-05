@@ -120,6 +120,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displayWaveCircle => '音频波形（环形）';
 
   @override
+  String get displayLyrics => '歌词';
+
+  @override
+  String get lyricsLoading => '正在查找歌词…';
+
+  @override
+  String get lyricsNone => '这首歌暂无歌词';
+
+  @override
   String get mute => '静音';
 
   @override

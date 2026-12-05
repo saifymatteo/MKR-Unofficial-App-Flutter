@@ -1,0 +1,187 @@
+import 'dart:async';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:flutter/material.dart';
+import 'package:mkr_flutter/l10n/app_localizations.dart';
+import 'package:mkr_flutter/utils/constant.dart';
+import 'package:mkr_flutter/utils/lyrics.dart';
+import 'package:mkr_flutter/utils/radio_source.dart';
+
+final _lyrics = LyricsService();
+
+/// Synced lyrics for the song on air: the line being sung is large and
+/// blue, with the lines around it faded. Songs without synced lyrics show
+/// plain lyrics, or a "no lyrics" note.
+class LyricsDisplay extends StatelessWidget {
+  const LyricsDisplay({
+    super.key,
+    required this.audioHandler,
+    required this.bottomSpace,
+  });
+
+  final AudioHandler audioHandler;
+  final double bottomSpace;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, top, 24, bottomSpace),
+      child: StreamBuilder<MediaItem?>(
+        stream: audioHandler.mediaItem,
+        builder: (context, snapshot) {
+          final item = snapshot.data;
+          if (item == null ||
+              item.title == kUnknownTitle ||
+              item.artist == null) {
+            return _Note(AppLocalizations.of(context).lyricsNone);
+          }
+          return FutureBuilder(
+            // Keyed by song, so a new song starts a new lookup.
+            key: ValueKey(item.id),
+            future: _lyrics.fetch(
+              title: item.title,
+              artist: item.artist!,
+              duration: item.duration,
+            ),
+            builder: (context, lyrics) {
+              final l10n = AppLocalizations.of(context);
+              if (lyrics.connectionState != ConnectionState.done) {
+                return _Note(l10n.lyricsLoading);
+              }
+              final found = lyrics.data;
+              if (found == null) return _Note(l10n.lyricsNone);
+              final started = item.extras?[kStartedAt];
+              if (found.synced.isNotEmpty && started is int) {
+                return _SyncedLyrics(
+                  lines: found.synced,
+                  startedAt: DateTime.fromMillisecondsSinceEpoch(started),
+                );
+              }
+              return _PlainLyrics(found.plain ?? '');
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyLarge
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+class _PlainLyrics extends StatelessWidget {
+  const _PlainLyrics(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.8),
+      ),
+    );
+  }
+}
+
+class _SyncedLyrics extends StatefulWidget {
+  const _SyncedLyrics({required this.lines, required this.startedAt});
+
+  final List<LyricLine> lines;
+  final DateTime startedAt;
+
+  @override
+  State<_SyncedLyrics> createState() => _SyncedLyricsState();
+}
+
+class _SyncedLyricsState extends State<_SyncedLyrics> {
+  /// What we hear lags the server's clock by the stream's buffer.
+  static const _streamDelay = Duration(seconds: 3);
+
+  /// Lines shown above and below the current one.
+  static const _around = 3;
+
+  late Timer _timer;
+  int _index = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick();
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
+  }
+
+  void _tick() {
+    final position = DateTime.now().difference(widget.startedAt) - _streamDelay;
+    final index = currentLine(widget.lines, position);
+    if (index != _index) setState(() => _index = index);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var offset = -_around; offset <= _around; offset++)
+          _line(offset, text, scheme),
+      ],
+    );
+  }
+
+  Widget _line(int offset, TextTheme text, ColorScheme scheme) {
+    final i = _index + offset;
+    final words = i >= 0 && i < widget.lines.length ? widget.lines[i].text : '';
+    final current = offset == 0;
+    // Lines fade out with distance from the current one.
+    final fade = 1 - offset.abs() / (_around + 1);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AnimatedDefaultTextStyle(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        textAlign: TextAlign.center,
+        style: (current ? text.headlineSmall! : text.titleMedium!).copyWith(
+          fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+          color: current
+              ? kMKRColorMain
+              : scheme.onSurface.withValues(alpha: 0.45 * fade),
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: Text(
+            // An empty lyric line is a music break.
+            words.isEmpty && current ? '♪' : words,
+            key: ValueKey('$i'),
+            textAlign: TextAlign.center,
+            maxLines: current ? 4 : 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
+}
