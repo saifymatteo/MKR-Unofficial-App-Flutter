@@ -306,15 +306,10 @@ class AudioPlayerHandler extends BaseAudioHandler {
     if (source.isNotEmpty) await setSource(source.first);
   }
 
-  /// Song info comes from the playing source (or the pick). If that source
-  /// has none, the next one's is shown, so a paused app still shows the
-  /// song while one server is down.
+  /// Song info always comes from the user's pick, even after the stream
+  /// falls back. While that server is down, it shows the fallback item.
   Future<void> _updateMetadata() async {
-    var item = AudioMetadata.fallbackItem;
-    for (final source in failoverOrder(radioSources, _current)) {
-      item = await audioMetadata.fetch(source);
-      if (!identical(item, AudioMetadata.fallbackItem)) break;
-    }
+    final item = await audioMetadata.fetch(_pick);
     if (item != mediaItem.value) mediaItem.add(item);
   }
 
