@@ -23,9 +23,14 @@ class PlayerBanner extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Material(
-            color: scheme.surfaceContainerHigh,
+            // Highest surface plus a thin outline, so the card stands out
+            // from the page in dark mode too.
+            color: scheme.surfaceContainerHighest,
             elevation: 6,
-            borderRadius: BorderRadius.circular(20),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
             clipBehavior: Clip.antiAlias,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -132,6 +137,7 @@ class _SongText extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return StreamBuilder<MediaItem?>(
       stream: audioHandler.mediaItem,
       builder: (context, snapshot) {
@@ -148,13 +154,16 @@ class _SongText extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+              style: text.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
             ),
             Text(
               artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: text.bodySmall,
+              style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         );
@@ -232,7 +241,7 @@ class _VolumeSlider extends StatelessWidget {
                   ? Icons.volume_down_rounded
                   : Icons.volume_up_rounded,
               size: 20,
-              color: Colors.grey[600],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           Expanded(
