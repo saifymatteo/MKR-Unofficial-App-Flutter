@@ -25,6 +25,9 @@ class RadioSource {
 /// translated text instead.
 const kUnknownTitle = 'Various Song';
 
+/// [MediaItem.extras] key: when the song started on air, in Unix ms.
+const kStartedAt = 'startedAt';
+
 /// Messages from the audio handler; the UI turns them into translated text.
 sealed class SourceEvent {
   const SourceEvent();
@@ -84,15 +87,22 @@ MediaItem? parseFastcast(Object? json) {
       album: track['album'],
       art:
           track['img_large_url'] ?? track['img_medium_url'] ?? track['img_url'],
+      startedMs: track['ts'],
+      lengthMs: track['length'],
     );
   }
   return null;
 }
 
 MediaItem? parseAzuraCast(Object? json) {
-  if (json case {'now_playing': {'song': final Map<String, dynamic> song}}) {
+  if (json case {
+    'now_playing': {'song': final Map<String, dynamic> song} && final now,
+  }) {
     if (json['is_online'] == false) return null;
+    final playedAt = now['played_at'], duration = now['duration'];
     return _mediaItem(
+      startedMs: playedAt is num ? playedAt * 1000 : null,
+      lengthMs: duration is num ? duration * 1000 : null,
       id: song['id'],
       title: song['title'],
       artist: song['artist'],
@@ -109,6 +119,8 @@ MediaItem _mediaItem({
   required Object? artist,
   required Object? album,
   required Object? art,
+  Object? startedMs,
+  Object? lengthMs,
 }) {
   String? text(Object? value) =>
       (value is String && value.trim().isNotEmpty) ? value.trim() : null;
@@ -124,5 +136,7 @@ MediaItem _mediaItem({
     album: text(album),
     artUri: Uri.tryParse(text(art) ?? ''),
     isLive: true,
+    duration: lengthMs is num ? Duration(milliseconds: lengthMs.round()) : null,
+    extras: {if (startedMs is num) kStartedAt: startedMs.round()},
   );
 }
