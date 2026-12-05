@@ -1,6 +1,6 @@
-# MKR Unofficial
+# MyKampus Radio Unofficial (MKR Unofficial)
 
-![Demo](images/github/MKR_Unofficial_App_Demo.gif)
+![Demo](github/demo.gif)
 
 An unofficial player for [MyKampus Radio](https://www.mykampusradio.com/) (MKR), built with Flutter so it runs on many platforms.
 
