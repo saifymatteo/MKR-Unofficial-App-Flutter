@@ -32,15 +32,10 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
   late Timer timer;
 
-  /// The user's pick in Settings, saved across restarts. Play starts here.
+  /// The stream source: Play, song info and Settings all use this one.
+  /// It is saved across restarts. When it fails, the source that works
+  /// replaces it, so audio and song info always come from the same place.
   RadioSource _pick = radioSources.first;
-
-  /// The source that plays now. It differs from [_pick] after a fallback.
-  RadioSource _source = radioSources.first;
-  bool _hasSource = false;
-
-  /// Where song info comes from first: what plays, else the user's pick.
-  RadioSource get _current => _hasSource ? _source : _pick;
 
   /// True while a source loads or fails over; stream drops then are ignored.
   bool _busy = false;
@@ -82,10 +77,12 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
     await _setUpSession();
 
-    // No connection until the user presses Play: a startup probe made every
-    // launch slow and showed the fallback toast each time.
-    _pick = await _savedSource();
+    // No audio until the user presses Play.
+    final saved = await _savedSource();
+    _pick = saved ?? radioSources.first;
     customState.add(_pick);
+    // First launch: find a working source in the background, quietly.
+    if (saved == null) unawaited(_pickFirstWorking());
     playbackState.add(
       playbackState.value.copyWith(processingState: AudioProcessingState.ready),
     );
@@ -152,9 +149,8 @@ class AudioPlayerHandler extends BaseAudioHandler {
     final failed = <String>[];
     for (final source in failoverOrder(radioSources, first)) {
       if (await _open(source)) {
-        _source = source;
-        _hasSource = true;
         debugPrint('Radio source: ${source.name}');
+        if (source != _pick) await _savePick(source);
         if (failed.isNotEmpty) {
           customEvent.add(SourceFallback(failed, source.label));
         }
@@ -169,7 +165,6 @@ class AudioPlayerHandler extends BaseAudioHandler {
       }
       failed.add(source.label);
     }
-    _hasSource = false;
     customEvent.add(const AllSourcesFailed());
     playbackState.add(
       playbackState.value.copyWith(
@@ -264,36 +259,81 @@ class AudioPlayerHandler extends BaseAudioHandler {
   /// The current stream dropped: move to the next source and keep playing.
   Future<void> _failover() async {
     if (_busy) return;
-    final next = nextSource(radioSources, _source);
-    if (await _loadFrom(next)) await _updateMetadata();
+    final next = nextSource(radioSources, _pick);
+    await _loadFrom(next);
   }
 
   static const _sourceKey = 'radio_source';
 
-  /// The user's last pick, or the first source.
-  Future<RadioSource> _savedSource() async {
-    final prefs = SharedPreferencesAsync();
-    final name = await prefs.getString(_sourceKey);
-    return radioSources.firstWhere(
-      (s) => s.name == name,
-      orElse: () => radioSources.first,
-    );
+  /// The saved source, or null when none is saved yet (first launch).
+  Future<RadioSource?> _savedSource() async {
+    final name = await SharedPreferencesAsync().getString(_sourceKey);
+    return radioSources.where((s) => s.name == name).firstOrNull;
   }
 
-  /// The user picked [next] in Settings. Always save it, even when it is
-  /// already the source that plays (after a fallback), so the next launch
-  /// starts there. While playing, switch to it now.
-  Future<void> setSource(RadioSource next) async {
-    _pick = next;
-    customState.add(next);
-    await SharedPreferencesAsync().setString(_sourceKey, next.name);
-    if (_busy) return;
-    if (playbackState.value.playing && next != _source) {
-      await _loadFrom(next);
-    } else if (!playbackState.value.playing) {
-      _hasSource = false;
+  /// Makes [source] the stream source: saved, shown in Settings, and used
+  /// for song info.
+  Future<void> _savePick(RadioSource source) async {
+    _pick = source;
+    customState.add(source);
+    await SharedPreferencesAsync().setString(_sourceKey, source.name);
+    unawaited(_updateMetadata());
+  }
+
+  /// Saves the first source whose stream answers, without playing it.
+  /// Skipped if a source gets saved meanwhile (Play or Settings).
+  Future<void> _pickFirstWorking() async {
+    for (final source in radioSources) {
+      if (!await _answers(source)) continue;
+      if (await _savedSource() == null) await _savePick(source);
+      return;
     }
-    await _updateMetadata();
+  }
+
+  /// True when [source]'s stream sends audio. Closes the connection again.
+  Future<bool> _answers(RadioSource source) async {
+    final client = http.Client();
+    try {
+      final request = http.Request('GET', Uri.parse(source.streamUrl));
+      final response = await client.send(request).timeout(_connectTimeout);
+      if (response.statusCode != 200) return false;
+      await response.stream.first.timeout(_connectTimeout);
+      return true;
+    } on Object catch (e) {
+      debugPrint('Probe (${source.name}): $e');
+      return false;
+    } finally {
+      client.close();
+    }
+  }
+
+  /// The user picked [next] in Settings. While playing, switch to it now.
+  /// While paused, check it. Either way, if it fails, the source that works
+  /// replaces it again and the toast says so.
+  Future<void> setSource(RadioSource next) async {
+    if (_busy || next == _pick) return;
+    await _savePick(next);
+    if (playbackState.value.playing) {
+      await _loadFrom(next);
+      return;
+    }
+    _busy = true;
+    try {
+      final failed = <String>[];
+      for (final source in failoverOrder(radioSources, next)) {
+        if (await _answers(source)) {
+          if (source != _pick) await _savePick(source);
+          if (failed.isNotEmpty) {
+            customEvent.add(SourceFallback(failed, source.label));
+          }
+          return;
+        }
+        failed.add(source.label);
+      }
+      customEvent.add(const AllSourcesFailed());
+    } finally {
+      _busy = false;
+    }
   }
 
   @override
@@ -306,8 +346,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
     if (source.isNotEmpty) await setSource(source.first);
   }
 
-  /// Song info always comes from the user's pick, even after the stream
-  /// falls back. While that server is down, it shows the fallback item.
+  /// Song info comes from the stream source, the same one that plays.
   Future<void> _updateMetadata() async {
     final item = await audioMetadata.fetch(_pick);
     if (item != mediaItem.value) mediaItem.add(item);
@@ -334,11 +373,9 @@ class AudioPlayerHandler extends BaseAudioHandler {
         processingState: AudioProcessingState.loading,
       ),
     );
-    // Start from the user's pick; after a fallback, stay on the fallback
-    // so the toast shows only once per session.
-    if (await _loadFrom(_current)) {
-      await _updateMetadata();
-    }
+    // A failed source is replaced by the one that works, so the
+    // fallback toast shows once, not on every Play.
+    await _loadFrom(_pick);
   }
 
   @override
