@@ -50,8 +50,11 @@ Run `mise install` to get the pinned Flutter version, then `mise exec -- flutter
 
 1. Bump `version:` in `pubspec.yaml` and commit.
 2. Run `git tag -a v<version> -m "<changelog>"` and `git push --tags`.
+3. [`.github/workflows/build.yml`](.github/workflows/build.yml) builds web, APK, AAB and Windows once. It attaches them to a **draft** GitHub Release and puts web on a Cloudflare preview URL (shown in the run summary). Nothing is public yet.
+4. Test the APK and the preview URL.
+5. Publish the draft release on GitHub. [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) then ships the same files, without a rebuild: web to Cloudflare Pages production, and the AAB to the Google Play production track.
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) then builds web, APK, AAB and Windows. It deploys web to Cloudflare Pages, attaches all files to a GitHub Release, and uploads the AAB to the Google Play production track.
+To drop a bad build, delete the draft release and the tag.
 
 Required repo secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PLAY_SERVICE_ACCOUNT_JSON`. The web and Play steps skip with a warning when their secret is missing.
 

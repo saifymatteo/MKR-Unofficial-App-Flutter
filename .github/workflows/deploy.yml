@@ -1,0 +1,56 @@
+# Step 2 of a release. Publishing the draft GitHub Release that build.yml
+# made ships its files to production. Nothing is rebuilt:
+#   web zip -> Cloudflare Pages production (mkr.saifulmashuri.com)
+#   aab     -> Google Play production track (when PLAY_SERVICE_ACCOUNT_JSON is set)
+name: Deploy
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download web zip from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p '*-Web.zip' -D out
+          mkdir web && unzip -q out/*-Web.zip -d web
+      - name: Deploy to Cloudflare Pages production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@4 pages deploy web --project-name=mkr-unofficial-app --branch=main
+
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for Play credentials
+        id: creds
+        env:
+          JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$JSON" ]; then
+            echo "::warning::PLAY_SERVICE_ACCOUNT_JSON not set, upload the AAB by hand"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download AAB from the release
+        if: steps.creds.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p '*.aab' -D out
+      - uses: r0adkll/upload-google-play@v1
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.saifymatteo.mkr_flutter
+          releaseFiles: out/*.aab
+          tracks: production
+          status: completed
