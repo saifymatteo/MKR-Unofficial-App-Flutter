@@ -59,12 +59,7 @@ class FadeThroughPageTransitionsBuilder extends PageTransitionsBuilder {
         opacity: enter,
         child: ScaleTransition(
           scale: Tween(begin: 0.92, end: 1.0).animate(enter),
-          // The page under a fading route must not show through: give it
-          // the theme's background.
-          child: ColoredBox(
-            color: Theme.of(context).colorScheme.surface,
-            child: child,
-          ),
+          child: child,
         ),
       ),
     );

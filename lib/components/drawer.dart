@@ -61,7 +61,15 @@ class AppShell extends StatelessWidget {
         );
       },
       // Keeps the navigator and its pages when the sidebar opens or closes.
-      child: KeyedSubtree(key: _pagesKey, child: child),
+      // The background shows around a page while a transition scales it;
+      // without it, the bare (white) web page shows through.
+      child: KeyedSubtree(
+        key: _pagesKey,
+        child: ColoredBox(
+          color: Theme.of(context).colorScheme.surface,
+          child: child,
+        ),
+      ),
     );
   }
 
