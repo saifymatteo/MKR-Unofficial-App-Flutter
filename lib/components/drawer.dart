@@ -6,23 +6,24 @@ import 'package:mkr_flutter/main.dart';
 import 'package:mkr_flutter/l10n/app_localizations.dart';
 
 class DrawerNav extends StatelessWidget {
-  const DrawerNav({
-    super.key,
-    // required this.navigatorKey,
-  });
+  const DrawerNav({super.key, this.permanent = false});
 
-  // final GlobalKey<NavigatorState> navigatorKey;
+  /// True when it sits beside the page on wide screens, not over it.
+  final bool permanent;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Drawer(
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          bottomRight: Radius.circular(10),
-          topRight: Radius.circular(10),
-        ),
-      ),
+      elevation: permanent ? 0 : null,
+      shape: permanent
+          ? const RoundedRectangleBorder()
+          : const RoundedRectangleBorder(
+              borderRadius: BorderRadius.only(
+                bottomRight: Radius.circular(10),
+                topRight: Radius.circular(10),
+              ),
+            ),
       child: ListView(
         children: [
           const DrawerHeader(
