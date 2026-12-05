@@ -8,6 +8,7 @@ import 'utils/app_locale.dart';
 import 'utils/player_prefs.dart';
 import 'utils/radio_source.dart';
 import 'components/drawer.dart';
+import 'components/page_transitions.dart';
 import 'components/toast.dart';
 
 import 'package:audio_service/audio_service.dart';
@@ -151,6 +152,7 @@ class MyApp extends StatelessWidget {
     return AdaptiveTheme(
       light: ThemeData(
         brightness: Brightness.light,
+        pageTransitionsTheme: appPageTransitions(),
         primaryColor: kMKRColorMain,
         textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -159,6 +161,7 @@ class MyApp extends StatelessWidget {
       ),
       dark: ThemeData(
         brightness: Brightness.dark,
+        pageTransitionsTheme: appPageTransitions(),
         primaryColor: kMKRColorMain,
         textTheme: GoogleFonts.poppinsTextTheme(
           Theme.of(context).textTheme.apply(bodyColor: Colors.white),
