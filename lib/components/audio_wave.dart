@@ -151,51 +151,93 @@ class _WavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final mid = size.height / 2;
+    final live = bands.value;
+    double band(int i) => live != null && i < live.length ? live[i] : 0;
 
-    // Heights 0..1 for each control point; the ends taper to the midline.
-    final heights = List.generate(peaks + 1, (i) {
-      final x = i / peaks;
-      final taper = math.sin(math.pi * x); // 0 at both ends
-      // Flat (a hairline) until real audio data arrives.
-      final live = bands.value;
-      final playingHeight = live != null && i < live.length
-          ? 0.18 + 0.82 * live[i]
-          : _flat;
-      final h = _flat + (playingHeight - _flat) * level.value;
-      return h * (0.4 + 0.6 * taper) * (i == 0 || i == peaks ? 0 : 1);
-    });
-
-    // Smooth curve through the points (Catmull-Rom as cubic Béziers),
-    // drawn once above the midline and mirrored below.
-    Offset point(int i, double sign) => Offset(
-      size.width * i / peaks,
-      mid - sign * heights[i.clamp(0, peaks)] * mid,
-    );
-
-    final path = Path()..moveTo(0, mid);
-    for (final sign in [1.0, -1.0]) {
-      final order = sign > 0
-          ? List.generate(peaks + 1, (i) => i)
-          : List.generate(peaks + 1, (i) => peaks - i);
-      for (var k = 0; k < order.length - 1; k++) {
-        final step = sign > 0 ? 1 : -1;
-        final i = order[k];
-        final p0 = point(i - step, sign);
-        final p1 = point(i, sign);
-        final p2 = point(i + step, sign);
-        final p3 = point(i + 2 * step, sign);
-        final c1 = p1 + (p2 - p0) / 6;
-        final c2 = p2 - (p3 - p1) / 6;
-        path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+    // Fewer, broader peaks read better than one per band: average the
+    // bands into groups. Even groups make the solid front peaks; odd
+    // groups sit between them as a faded layer behind.
+    const groups = 15;
+    final count = peaks + 1;
+    double group(int g) {
+      final from = g * count ~/ groups, to = (g + 1) * count ~/ groups;
+      var sum = 0.0;
+      for (var i = from; i < to; i++) {
+        sum += band(i);
       }
+      return to > from ? sum / (to - from) : 0;
+    }
+
+    final front = [for (var g = 0; g < groups; g += 2) group(g)];
+    final back = [for (var g = 1; g < groups; g += 2) group(g)];
+    final paint = Paint()..shader = _gradient.createShader(Offset.zero & size);
+
+    _drawLayer(
+      canvas,
+      size,
+      back,
+      offset: 1,
+      width: 0.03,
+      paint: paint..color = const Color(0x73000000),
+    );
+    _drawLayer(
+      canvas,
+      size,
+      front,
+      offset: 0,
+      width: 0.026,
+      paint: Paint()..shader = _gradient.createShader(Offset.zero & size),
+    );
+  }
+
+  /// Draws one mirrored layer. Each value in [peaks01] is one peak at an
+  /// even spacing ([offset] 1 shifts it half a step), on a thin line.
+  void _drawLayer(
+    Canvas canvas,
+    Size size,
+    List<double> peaks01, {
+    required int offset,
+    required double width,
+    required Paint paint,
+  }) {
+    final mid = size.height / 2;
+    final n = peaks01.length;
+    final steps = (size.width / 2).ceil().clamp(60, 600);
+    final on = level.value;
+
+    double height(double x) {
+      var h = 0.0;
+      for (var k = 0; k < n; k++) {
+        // Spikes span 4%..96% of the width; the back layer sits in between.
+        final at = 0.06 + 0.88 * (k + 0.5 * offset + 0.25) / n;
+        // A power makes loud groups stand out over quiet ones.
+        final amp = 0.03 + 0.97 * math.pow(peaks01[k], 1.4);
+        // Half bell, half spike: round shoulders with a pointed tip.
+        final d = (x - at).abs() / width;
+        final shape = 0.6 * math.exp(-d * d / 2) + 0.4 * math.exp(-d);
+        // The tallest nearby peak wins, so peaks stay apart.
+        h = math.max(h, amp * shape);
+      }
+      // A soft hairline wobble along the line, as in a real recording.
+      final ripple = 0.02 * (1 + math.sin(x * 70)) * 0.5;
+      // Taper to a point at both ends.
+      final taper = math.pow(math.sin(math.pi * x), 0.7).toDouble();
+      return (_flat + (math.min(h, 1.0) + ripple) * on) * taper;
+    }
+
+    final top = [
+      for (var s = 0; s <= steps; s++)
+        Offset(size.width * s / steps, mid - height(s / steps) * mid),
+    ];
+    final path = Path()..moveTo(top.first.dx, mid);
+    for (final p in top) {
+      path.lineTo(p.dx, p.dy);
+    }
+    for (final p in top.reversed) {
+      path.lineTo(p.dx, 2 * mid - p.dy);
     }
     path.close();
-
-    canvas.drawPath(
-      path,
-      Paint()..shader = _gradient.createShader(Offset.zero & size),
-    );
+    canvas.drawPath(path, paint);
   }
 
   @override
