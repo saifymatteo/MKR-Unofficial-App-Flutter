@@ -151,9 +151,10 @@ class _WaveDisplay extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: ListenNowScreen._bannerSpace),
       child: Center(
         child: FractionallySizedBox(
-          widthFactor: 0.8,
+          widthFactor: 0.9,
           child: SizedBox(
-            height: 160,
+            // Tall, but never more than half the free height.
+            height: (MediaQuery.sizeOf(context).height * 0.4).clamp(160, 360),
             child: StreamBuilder<PlaybackState>(
               stream: audioHandler.playbackState,
               builder: (context, snapshot) =>
