@@ -32,9 +32,15 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
   late Timer timer;
 
-  /// The source that loaded last. Metadata always comes from this source.
+  /// The user's pick in Settings, saved across restarts. Play starts here.
+  RadioSource _pick = radioSources.first;
+
+  /// The source that plays now. It differs from [_pick] after a fallback.
   RadioSource _source = radioSources.first;
   bool _hasSource = false;
+
+  /// Where song info comes from first: what plays, else the user's pick.
+  RadioSource get _current => _hasSource ? _source : _pick;
 
   /// True while a source loads or fails over; stream drops then are ignored.
   bool _busy = false;
@@ -76,7 +82,13 @@ class AudioPlayerHandler extends BaseAudioHandler {
 
     await _setUpSession();
 
-    await _loadFrom(await _savedSource(), play: false);
+    // No connection until the user presses Play: a startup probe made every
+    // launch slow and showed the fallback toast each time.
+    _pick = await _savedSource();
+    customState.add(_pick);
+    playbackState.add(
+      playbackState.value.copyWith(processingState: AudioProcessingState.ready),
+    );
 
     periodicUpdateMetadata();
   }
@@ -125,23 +137,21 @@ class AudioPlayerHandler extends BaseAudioHandler {
     });
   }
 
-  /// Loads the first source that works, trying them in failover order
-  /// starting at [first]. With [play], it starts playing that source.
-  /// Returns false when every source fails.
-  Future<bool> _loadFrom(RadioSource first, {required bool play}) async {
+  /// Plays the first source that works, trying them in failover order
+  /// starting at [first]. Returns false when every source fails.
+  Future<bool> _loadFrom(RadioSource first) async {
     _busy = true;
     try {
-      return await _tryEach(first, play: play);
+      return await _tryEach(first);
     } finally {
       _busy = false;
     }
   }
 
-  Future<bool> _tryEach(RadioSource first, {required bool play}) async {
+  Future<bool> _tryEach(RadioSource first) async {
     final failed = <String>[];
     for (final source in failoverOrder(radioSources, first)) {
-      customState.add(source);
-      if (await _open(source, play: play)) {
+      if (await _open(source)) {
         _source = source;
         _hasSource = true;
         debugPrint('Radio source: ${source.name}');
@@ -150,8 +160,8 @@ class AudioPlayerHandler extends BaseAudioHandler {
         }
         playbackState.add(
           playbackState.value.copyWith(
-            playing: play,
-            controls: [play ? MediaControl.pause : MediaControl.play],
+            playing: true,
+            controls: [MediaControl.pause],
             processingState: AudioProcessingState.ready,
           ),
         );
@@ -171,10 +181,9 @@ class AudioPlayerHandler extends BaseAudioHandler {
     return false;
   }
 
-  /// Connects to [source] and waits for its first audio bytes. With [play],
-  /// the bytes go to the speaker; without it, this is only a check and the
-  /// connection closes again. Returns false when the source does not answer.
-  Future<bool> _open(RadioSource source, {required bool play}) async {
+  /// Connects to [source], waits for its first audio bytes, then plays.
+  /// Returns false when the source does not answer.
+  Future<bool> _open(RadioSource source) async {
     await _disconnect();
     final client = http.Client();
     _client = client;
@@ -185,22 +194,20 @@ class AudioPlayerHandler extends BaseAudioHandler {
       if (response.statusCode != 200) {
         throw http.ClientException('HTTP ${response.statusCode}');
       }
-      if (play) {
-        _sound = _soloud.setBufferStream(
-          // Frees audio once played, so a stream can run for hours.
-          bufferingType: BufferingType.released,
-          bufferingTimeNeeds: 2,
-          format: BufferType.auto,
-          channels: Channels.stereo,
-          onBuffering: (buffering, _, _) => playbackState.add(
-            playbackState.value.copyWith(
-              processingState: buffering
-                  ? AudioProcessingState.buffering
-                  : AudioProcessingState.ready,
-            ),
+      _sound = _soloud.setBufferStream(
+        // Frees audio once played, so a stream can run for hours.
+        bufferingType: BufferingType.released,
+        bufferingTimeNeeds: 2,
+        format: BufferType.auto,
+        channels: Channels.stereo,
+        onBuffering: (buffering, _, _) => playbackState.add(
+          playbackState.value.copyWith(
+            processingState: buffering
+                ? AudioProcessingState.buffering
+                : AudioProcessingState.ready,
           ),
-        );
-      }
+        ),
+      );
       _subscription = response.stream.listen(
         (chunk) {
           if (!firstChunk.isCompleted) firstChunk.complete(true);
@@ -228,11 +235,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
         onTimeout: () => false,
       );
       if (!answered) throw http.ClientException('no audio received');
-      if (play) {
-        _soloud.play(_sound!);
-      } else {
-        await _disconnect();
-      }
+      _soloud.play(_sound!);
       return true;
     } on Object catch (e) {
       debugPrint('Stream error (${source.name}): $e');
@@ -261,11 +264,8 @@ class AudioPlayerHandler extends BaseAudioHandler {
   /// The current stream dropped: move to the next source and keep playing.
   Future<void> _failover() async {
     if (_busy) return;
-    final wasPlaying = playbackState.value.playing;
     final next = nextSource(radioSources, _source);
-    if (await _loadFrom(next, play: wasPlaying)) {
-      await _updateMetadata();
-    }
+    if (await _loadFrom(next)) await _updateMetadata();
   }
 
   static const _sourceKey = 'radio_source';
@@ -280,15 +280,20 @@ class AudioPlayerHandler extends BaseAudioHandler {
     );
   }
 
-  /// The user picked [next] in Settings. Remember it, and keep playing.
+  /// The user picked [next] in Settings. Always save it, even when it is
+  /// already the source that plays (after a fallback), so the next launch
+  /// starts there. While playing, switch to it now.
   Future<void> setSource(RadioSource next) async {
-    if (_busy || next == _source) return;
-    final wasPlaying = playbackState.value.playing;
+    _pick = next;
+    customState.add(next);
     await SharedPreferencesAsync().setString(_sourceKey, next.name);
-    await _disconnect();
-    if (await _loadFrom(next, play: wasPlaying)) {
-      await _updateMetadata();
+    if (_busy) return;
+    if (playbackState.value.playing && next != _source) {
+      await _loadFrom(next);
+    } else if (!playbackState.value.playing) {
+      _hasSource = false;
     }
+    await _updateMetadata();
   }
 
   @override
@@ -301,8 +306,15 @@ class AudioPlayerHandler extends BaseAudioHandler {
     if (source.isNotEmpty) await setSource(source.first);
   }
 
+  /// Song info comes from the playing source (or the pick). If that source
+  /// has none, the next one's is shown, so a paused app still shows the
+  /// song while one server is down.
   Future<void> _updateMetadata() async {
-    final item = await audioMetadata.fetch(_source);
+    var item = AudioMetadata.fallbackItem;
+    for (final source in failoverOrder(radioSources, _current)) {
+      item = await audioMetadata.fetch(source);
+      if (!identical(item, AudioMetadata.fallbackItem)) break;
+    }
     if (item != mediaItem.value) mediaItem.add(item);
   }
 
@@ -327,9 +339,9 @@ class AudioPlayerHandler extends BaseAudioHandler {
         processingState: AudioProcessingState.loading,
       ),
     );
-    // After every source failed, start over from the first one.
-    final first = _hasSource ? _source : radioSources.first;
-    if (await _loadFrom(first, play: true)) {
+    // Start from the user's pick; after a fallback, stay on the fallback
+    // so the toast shows only once per session.
+    if (await _loadFrom(_current)) {
       await _updateMetadata();
     }
   }
