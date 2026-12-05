@@ -2,19 +2,28 @@ import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+
 import 'l10n/app_localizations.dart';
 import 'utils/app_locale.dart';
 import 'utils/player_prefs.dart';
 import 'utils/radio_source.dart';
 import 'components/toast.dart';
+
 import 'package:audio_service/audio_service.dart';
+
 import 'utils/constant.dart';
+
 import 'package:google_fonts/google_fonts.dart';
+
 import 'utils/audio_handler.dart';
+
 import 'dart:async';
+
 import 'screens/main_screen.dart';
+
 import 'package:flutter/services.dart';
 import 'package:desktop_window/desktop_window.dart';
+
 import 'dart:io';
 
 late AudioHandler _audioHandler;
@@ -43,6 +52,10 @@ void _showMessage(Object? event) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Show the loading screen at once; the setup below can take seconds.
+  final savedTheme = await AdaptiveTheme.getThemeMode();
+  runApp(_LoadingScreen(dark: _isDark(savedTheme)));
 
   final playerHandler = AudioPlayerHandler();
   playerHandler.customEvent.listen(_showMessage);
@@ -77,10 +90,50 @@ Future<void> main() async {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
-  final savedTheme = await AdaptiveTheme.getThemeMode();
   await AppLocale.load();
 
   runApp(MyApp(savedTheme: savedTheme));
+}
+
+bool _isDark(AdaptiveThemeMode? mode) => switch (mode) {
+  AdaptiveThemeMode.dark => true,
+  AdaptiveThemeMode.system =>
+    WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+        Brightness.dark,
+  _ => false,
+};
+
+/// Shown while the app starts: the logo and a spinner on the theme colour.
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: dark ? const Color(0xFF141218) : const Color(0xFFFEF7FF),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Image(
+              image: AssetImage('images/MKR-logo-long-blue.png'),
+              width: 200,
+            ),
+            const SizedBox(height: 32),
+            SizedBox.square(
+              dimension: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: kMKRColorMain,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
