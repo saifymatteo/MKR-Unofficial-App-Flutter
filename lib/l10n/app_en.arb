@@ -84,10 +84,12 @@
   "@sectionAppearance": {
     "description": "Settings section header"
   },
-  "darkMode": "Dark mode",
-  "@darkMode": {
-    "description": "Settings row"
+  "theme": "Theme",
+  "@theme": {
+    "description": "Settings row: light, dark, or follow the system"
   },
+  "themeLight": "Light",
+  "themeDark": "Dark",
   "language": "Language",
   "@language": {
     "description": "Settings row"

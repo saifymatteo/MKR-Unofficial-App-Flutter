@@ -162,7 +162,7 @@ class MyApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
       ),
-      initial: savedTheme ?? AdaptiveThemeMode.light,
+      initial: savedTheme ?? AdaptiveThemeMode.system,
       builder: (lightTheme, darkTheme) => ValueListenableBuilder(
         valueListenable: AppLocale.notifier,
         builder: (context, locale, _) => MaterialApp(

@@ -46,14 +46,16 @@ class SettingScreen extends StatelessWidget {
               ValueListenableBuilder(
                 valueListenable: AdaptiveTheme.of(context).modeChangeNotifier,
                 builder: (_, mode, child) {
-                  return SwitchListTile(
-                    secondary: const Icon(Icons.dark_mode_outlined),
-                    title: Text(l10n.darkMode),
-                    value: mode == AdaptiveThemeMode.dark,
-                    activeThumbColor: kMKRColorMain,
-                    onChanged: (dark) => dark
-                        ? AdaptiveTheme.of(context).setDark()
-                        : AdaptiveTheme.of(context).setLight(),
+                  return _MenuRow<AdaptiveThemeMode>(
+                    icon: Icons.dark_mode_outlined,
+                    title: l10n.theme,
+                    value: mode,
+                    options: {
+                      AdaptiveThemeMode.system: l10n.languageSystem,
+                      AdaptiveThemeMode.light: l10n.themeLight,
+                      AdaptiveThemeMode.dark: l10n.themeDark,
+                    },
+                    onSelected: AdaptiveTheme.of(context).setThemeMode,
                   );
                 },
               ),

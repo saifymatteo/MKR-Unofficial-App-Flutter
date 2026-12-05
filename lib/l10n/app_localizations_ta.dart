@@ -73,7 +73,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get sectionAppearance => 'தோற்றம்';
 
   @override
-  String get darkMode => 'இருண்ட பயன்முறை';
+  String get theme => 'தீம்';
+
+  @override
+  String get themeLight => 'வெளிர்';
+
+  @override
+  String get themeDark => 'இருண்ட';
 
   @override
   String get language => 'மொழி';

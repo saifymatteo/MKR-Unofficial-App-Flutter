@@ -73,7 +73,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sectionAppearance => '外观';
 
   @override
-  String get darkMode => '深色模式';
+  String get theme => '主题';
+
+  @override
+  String get themeLight => '浅色';
+
+  @override
+  String get themeDark => '深色';
 
   @override
   String get language => '语言';

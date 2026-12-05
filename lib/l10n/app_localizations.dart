@@ -228,11 +228,23 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get sectionAppearance;
 
-  /// Settings row
+  /// Settings row: light, dark, or follow the system
   ///
   /// In en, this message translates to:
-  /// **'Dark mode'**
-  String get darkMode;
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
 
   /// Settings row
   ///

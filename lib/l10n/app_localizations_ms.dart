@@ -73,7 +73,13 @@ class AppLocalizationsMs extends AppLocalizations {
   String get sectionAppearance => 'Paparan';
 
   @override
-  String get darkMode => 'Mod gelap';
+  String get theme => 'Tema';
+
+  @override
+  String get themeLight => 'Cerah';
+
+  @override
+  String get themeDark => 'Gelap';
 
   @override
   String get language => 'Bahasa';
