@@ -62,21 +62,39 @@ class _CoverDisplay extends StatelessWidget {
         final art = snapshot.data?.artUri?.toString();
         if (art == null) return const _Logo();
         final image = NetworkImage(art);
+        // Height of the status bar plus the clear title bar above us.
+        final top = MediaQuery.paddingOf(context).top;
         return Stack(
           fit: StackFit.expand,
           children: [
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-              child: Image(
-                image: image,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox(),
+            // Blurred, dimmed copy that runs up behind the title bar and
+            // fades out at the very top, so the title stays readable.
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [Colors.transparent, Colors.black],
+                stops: [0, (top + 24) / rect.height],
+              ).createShader(rect),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+                    child: Image(
+                      image: image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox(),
+                    ),
+                  ),
+                  const ColoredBox(color: Color(0x40000000)),
+                ],
               ),
             ),
-            const ColoredBox(color: Color(0x66000000)),
             Padding(
-              padding: const EdgeInsets.only(
-                top: 24,
+              padding: EdgeInsets.only(
+                top: top + 16,
                 bottom: ListenNowScreen._bannerSpace,
               ),
               child: Center(

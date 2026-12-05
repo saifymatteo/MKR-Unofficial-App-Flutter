@@ -23,7 +23,13 @@ class MainScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      // On the player page the display runs up behind a clear title bar.
+      extendBodyBehindAppBar: route == Screen.home,
+      appBar: AppBar(
+        title: Text(title),
+        backgroundColor: route == Screen.home ? Colors.transparent : null,
+        scrolledUnderElevation: route == Screen.home ? 0 : null,
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: PlayerBanner(audioHandler: audioHandler),
       drawer: DrawerNav(),
