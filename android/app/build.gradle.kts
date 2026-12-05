@@ -44,8 +44,13 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
         }
+        // A separate app id, so a debug build installs beside the Play app.
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".debug"
+        }
+        getByName("profile") {
+            applicationIdSuffix = ".profile"
         }
     }
 }
