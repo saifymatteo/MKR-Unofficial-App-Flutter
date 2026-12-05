@@ -31,6 +31,9 @@ late AudioHandler _audioHandler;
 /// Shows stream errors from the audio handler as a toast on any screen.
 final _navigatorKey = GlobalKey<NavigatorState>();
 
+/// Android and iOS. The web check comes first, because Platform throws on web.
+final _isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
 void _showMessage(Object? event) {
   final navigator = _navigatorKey.currentState;
   if (navigator == null) {
@@ -167,7 +170,8 @@ class MyApp extends StatelessWidget {
         valueListenable: AppLocale.notifier,
         builder: (context, locale, _) => MaterialApp(
           navigatorKey: _navigatorKey,
-          title: 'MKR Unofficial',
+          // Phones have little room for the name; wider platforms show it in full.
+          title: _isMobile ? 'MKR Unofficial' : 'MyKampus Radio Unofficial',
           theme: lightTheme,
           darkTheme: darkTheme,
           locale: locale,
