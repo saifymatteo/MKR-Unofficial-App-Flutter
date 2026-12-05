@@ -1,4 +1,5 @@
 import 'package:audio_service/audio_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:mkr_flutter/l10n/app_localizations.dart';
 import 'package:mkr_flutter/components/shimmer.dart';
@@ -33,7 +34,7 @@ class PlayerBanner extends StatelessWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -46,6 +47,7 @@ class PlayerBanner extends StatelessWidget {
                       _PlayButton(audioHandler: audioHandler),
                     ],
                   ),
+                  const SizedBox(height: 4),
                   _VolumeSlider(
                     label: l10n.volume,
                     muteLabel: l10n.mute,
@@ -226,36 +228,63 @@ class _VolumeSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return ValueListenableBuilder(
       valueListenable: PlayerPrefs.volume,
-      builder: (context, volume, _) => Row(
-        children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: volume == 0 ? unmuteLabel : muteLabel,
-            onPressed: PlayerPrefs.toggleMute,
-            icon: Icon(
-              volume == 0
-                  ? Icons.volume_off_rounded
-                  : volume < 0.5
-                  ? Icons.volume_down_rounded
-                  : Icons.volume_up_rounded,
-              size: 20,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+      builder: (context, volume, _) {
+        final percent = (volume * 100).round();
+        return Row(
+          children: [
+            // Same width as the cover above it, and filled like Play.
+            SizedBox(
+              width: _Cover._size,
+              height: 36,
+              child: IconButton.filledTonal(
+                style: IconButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  shape: const StadiumBorder(),
+                  backgroundColor: kMKRColorMain.withValues(alpha: 0.15),
+                  foregroundColor: kMKRColorMain,
+                ),
+                tooltip: volume == 0 ? unmuteLabel : muteLabel,
+                onPressed: PlayerPrefs.toggleMute,
+                icon: Icon(
+                  volume == 0
+                      ? Icons.volume_off_rounded
+                      : volume < 0.5
+                      ? Icons.volume_down_rounded
+                      : Icons.volume_up_rounded,
+                  size: 20,
+                ),
+              ),
             ),
-          ),
-          Expanded(
-            child: Slider(
-              value: volume,
-              label: label,
-              semanticFormatterCallback: (v) => '$label ${(v * 100).round()}%',
-              activeColor: kMKRColorMain,
-              onChanged: PlayerPrefs.setVolume,
-              onChangeEnd: (_) => PlayerPrefs.saveVolume(),
+            Expanded(
+              child: Slider(
+                value: volume,
+                label: label,
+                semanticFormatterCallback: (v) =>
+                    '$label ${(v * 100).round()}%',
+                activeColor: kMKRColorMain,
+                onChanged: PlayerPrefs.setVolume,
+                onChangeEnd: (_) => PlayerPrefs.saveVolume(),
+              ),
             ),
-          ),
-        ],
-      ),
+            // Same width as Play above it, so the slider ends under the
+            // song text.
+            SizedBox(
+              width: 48,
+              child: Text(
+                '$percent',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
