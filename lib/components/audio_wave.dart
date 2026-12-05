@@ -168,6 +168,7 @@ class _WavePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final live = bands.value;
     double band(int i) => live != null && i < live.length ? live[i] : 0;
+    if (circular) return _paintRing(canvas, size, band);
 
     // Fewer, broader peaks read better than one per band: average the
     // bands into groups. Even groups make the solid front peaks; odd
@@ -185,13 +186,7 @@ class _WavePainter extends CustomPainter {
 
     final front = [for (var g = 0; g < groups; g += 2) group(g)];
     final back = [for (var g = 1; g < groups; g += 2) group(g)];
-    Shader shader() => circular
-        ? SweepGradient(
-            // Mirrored, so both sides of the ring match.
-            colors: [..._gradient.colors, ..._gradient.colors.reversed.skip(1)],
-            transform: const GradientRotation(-math.pi / 2),
-          ).createShader(Offset.zero & size)
-        : _gradient.createShader(Offset.zero & size);
+    Shader shader() => _gradient.createShader(Offset.zero & size);
     final paint = Paint()..shader = shader();
 
     _drawLayer(
@@ -235,9 +230,7 @@ class _WavePainter extends CustomPainter {
         // A power makes loud groups stand out over quiet ones.
         final amp = 0.03 + 0.97 * math.pow(peaks01[k], 1.4);
         // Half bell, half spike: round shoulders with a pointed tip.
-        // The ring spreads each half over a half-circle, so peaks there
-        // need more width to look as round as on the line.
-        final d = (x - at).abs() / (circular ? width * 1.8 : width);
+        final d = (x - at).abs() / width;
         final shape = 0.6 * math.exp(-d * d / 2) + 0.4 * math.exp(-d);
         // The tallest nearby peak wins, so peaks stay apart.
         h = math.max(h, amp * shape);
@@ -245,49 +238,93 @@ class _WavePainter extends CustomPainter {
       // A soft hairline wobble along the line, as in a real recording.
       final ripple = 0.02 * (1 + math.sin(x * 70)) * 0.5;
       // Taper to a point at both ends.
-      final taper = circular
-          ? 1.0
-          : math.pow(math.sin(math.pi * x), 0.7).toDouble();
+      final taper = math.pow(math.sin(math.pi * x), 0.7).toDouble();
       return (_flat + (math.min(h, 1.0) + ripple) * on) * taper;
     }
 
-    final Path path;
-    if (circular) {
-      // Around a ring: the spectrum runs down the right side and mirrors
-      // up the left, so bass sits at the top and the seam never shows.
-      final centre = size.center(Offset.zero);
-      final ring = size.shortestSide * 0.3;
-      final reach = size.shortestSide / 2 - ring;
-      final points = 2 * steps;
-      Offset at(int s, double sign) {
-        final angle = -math.pi / 2 + 2 * math.pi * s / points;
-        final t = s <= steps ? s / steps : (points - s) / steps;
-        // Inward peaks are shorter, so the centre stays open.
-        final r = ring + sign * height(t) * reach * (sign > 0 ? 1 : 0.2);
-        return centre + Offset(math.cos(angle), math.sin(angle)) * r;
-      }
-
-      path = Path()
-        ..addPolygon([for (var s = 0; s < points; s++) at(s, 1)], true);
-      // The inner edge, as a hole (even-odd fill).
-      path
-        ..addPolygon([for (var s = 0; s < points; s++) at(s, -1)], true)
-        ..fillType = PathFillType.evenOdd;
-    } else {
-      final top = [
-        for (var s = 0; s <= steps; s++)
-          Offset(size.width * s / steps, mid - height(s / steps) * mid),
-      ];
-      path = Path()..moveTo(top.first.dx, mid);
-      for (final p in top) {
-        path.lineTo(p.dx, p.dy);
-      }
-      for (final p in top.reversed) {
-        path.lineTo(p.dx, 2 * mid - p.dy);
-      }
-      path.close();
+    final top = [
+      for (var s = 0; s <= steps; s++)
+        Offset(size.width * s / steps, mid - height(s / steps) * mid),
+    ];
+    final path = Path()..moveTo(top.first.dx, mid);
+    for (final p in top) {
+      path.lineTo(p.dx, p.dy);
     }
+    for (final p in top.reversed) {
+      path.lineTo(p.dx, 2 * mid - p.dy);
+    }
+    path.close();
     canvas.drawPath(path, paint);
+  }
+
+  /// Bars on each half of the ring.
+  static const _ringBars = 60;
+
+  /// The ring: thin radial bars, like a sunburst. The spectrum runs down
+  /// the right half and mirrors up the left, so bass sits at the top and
+  /// there is no seam. Faded bars between them echo the flat wave's back
+  /// layer.
+  void _paintRing(Canvas canvas, Size size, double Function(int) band) {
+    final centre = size.center(Offset.zero);
+    final ring = size.shortestSide * 0.26;
+    final reach = size.shortestSide / 2 - ring;
+    final on = level.value;
+    final count = peaks + 1;
+
+    // Loudness at t (0 = bass, 1 = treble), blended between bands so
+    // neighbouring bars rise and fall together.
+    double loudness(double t) {
+      final x = t * (count - 1);
+      final i = x.floor().clamp(0, count - 2);
+      final f = x - i;
+      final v = band(i) * (1 - f) + band(i + 1) * f;
+      return math.pow(v, 1.4).toDouble();
+    }
+
+    final shader = SweepGradient(
+      // Mirrored, so both halves of the ring match.
+      colors: [..._gradient.colors, ..._gradient.colors.reversed.skip(1)],
+      transform: const GradientRotation(-math.pi / 2),
+    ).createShader(Rect.fromCircle(center: centre, radius: reach + ring));
+    final gap = 2 * math.pi * ring / (2 * _ringBars);
+    final front = Paint()
+      ..shader = shader
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = gap * 0.45;
+    final back = Paint()
+      ..shader = shader
+      ..colorFilter = const ColorFilter.mode(Color(0x59FFFFFF), BlendMode.dstIn)
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = gap * 0.35;
+
+    void bar(double step, Paint paint, double scale) {
+      final t = (step <= _ringBars ? step : 2 * _ringBars - step) / _ringBars;
+      final angle = -math.pi / 2 + math.pi * step / _ringBars;
+      final dir = Offset(math.cos(angle), math.sin(angle));
+      // A short tick when idle; the music lengthens it outward and a
+      // little inward.
+      final length = (0.04 + 0.96 * loudness(t) * scale) * on;
+      final outer = ring + 2 + length * reach;
+      final inner = ring - 2 - length * reach * 0.12;
+      canvas.drawLine(centre + dir * inner, centre + dir * outer, paint);
+    }
+
+    // Idle: a thin circle, so the display is not empty.
+    canvas.drawCircle(
+      centre,
+      ring,
+      Paint()
+        ..shader = shader
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+    if (on == 0) return;
+    for (var k = 0; k < 2 * _ringBars; k++) {
+      bar(k + 0.5, back, 0.75);
+    }
+    for (var k = 0; k < 2 * _ringBars; k++) {
+      bar(k.toDouble(), front, 1);
+    }
   }
 
   @override
