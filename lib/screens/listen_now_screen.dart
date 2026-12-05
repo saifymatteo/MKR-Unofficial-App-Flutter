@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:mkr_flutter/components/audio_wave.dart';
-import 'package:mkr_flutter/utils/constant.dart';
 import 'package:mkr_flutter/utils/player_prefs.dart';
 
 /// The player page. It shows the display picked in Settings; the floating
@@ -139,10 +138,8 @@ class _WaveDisplay extends StatelessWidget {
             height: 160,
             child: StreamBuilder<PlaybackState>(
               stream: audioHandler.playbackState,
-              builder: (context, snapshot) => AudioWave(
-                playing: snapshot.data?.playing ?? false,
-                color: kMKRColorMain,
-              ),
+              builder: (context, snapshot) =>
+                  AudioWave(playing: snapshot.data?.playing ?? false),
             ),
           ),
         ),
