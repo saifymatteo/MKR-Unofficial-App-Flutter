@@ -1,0 +1,25 @@
+version: 2
+updates:
+  # Dart and Flutter packages in pubspec.yaml.
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # One PR for all minor and patch bumps, instead of one per package.
+      pub-minor:
+        update-types: [minor, patch]
+    ignore:
+      # 3.8 needs material_ui, which needs Flutter 3.50+. mise.toml pins
+      # Flutter below 3.50, so skip it until that pin moves.
+      - dependency-name: adaptive_theme
+        versions: [">=3.8.0"]
+
+  # Action versions in .github/workflows/.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
