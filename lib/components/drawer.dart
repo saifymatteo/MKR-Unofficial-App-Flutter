@@ -54,7 +54,9 @@ class AppShell extends StatelessWidget {
           children: [
             const DrawerNav(permanent: true),
             const VerticalDivider(width: 1),
-            Expanded(child: pages!),
+            // Page transitions zoom past the page's edges: clip them so
+            // they never draw over the sidebar.
+            Expanded(child: ClipRect(child: pages!)),
           ],
         );
       },
