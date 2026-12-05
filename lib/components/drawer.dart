@@ -5,6 +5,39 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:mkr_flutter/main.dart';
 import 'package:mkr_flutter/l10n/app_localizations.dart';
 
+/// Whether the sidebar sits open beside the page. Wide windows (from
+/// [breakpoint]) show it by default and narrow ones hide it. The menu button
+/// overrides the default until the window crosses [breakpoint] again.
+class Sidebar {
+  Sidebar._();
+
+  /// Material's "expanded" window width.
+  static const breakpoint = 840.0;
+  static const width = 304.0; // Drawer's default width
+
+  /// The user's toggle, and whether the window was wide when they made it.
+  static final _choice = ValueNotifier<({bool open, bool wide})?>(null);
+  static Listenable get changes => _choice;
+
+  static bool isWide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= breakpoint;
+
+  /// True when the sidebar shows beside the page (wide windows only).
+  static bool isOpen(BuildContext context) {
+    final wide = isWide(context);
+    final choice = _choice.value;
+    if (choice == null || choice.wide != wide) return wide;
+    return choice.open;
+  }
+
+  /// Width the open sidebar takes from the page, else 0.
+  static double inset(BuildContext context) => isOpen(context) ? width + 1 : 0;
+
+  static void toggle(BuildContext context) {
+    _choice.value = (open: !isOpen(context), wide: isWide(context));
+  }
+}
+
 class DrawerNav extends StatelessWidget {
   const DrawerNav({super.key, this.permanent = false});
 
@@ -15,6 +48,7 @@ class DrawerNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Drawer(
+      width: Sidebar.width,
       elevation: permanent ? 0 : null,
       shape: permanent
           ? const RoundedRectangleBorder()
