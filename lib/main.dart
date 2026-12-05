@@ -7,6 +7,7 @@ import 'l10n/app_localizations.dart';
 import 'utils/app_locale.dart';
 import 'utils/player_prefs.dart';
 import 'utils/radio_source.dart';
+import 'components/drawer.dart';
 import 'components/toast.dart';
 
 import 'package:audio_service/audio_service.dart';
@@ -28,14 +29,15 @@ import 'dart:io';
 
 late AudioHandler _audioHandler;
 
-/// Shows stream errors from the audio handler as a toast on any screen.
-final _navigatorKey = GlobalKey<NavigatorState>();
+/// The app's page navigator. The sidebar sits outside it (see [AppShell]),
+/// so it navigates through this key, and toasts use its overlay.
+final appNavigator = GlobalKey<NavigatorState>();
 
 /// Android and iOS. The web check comes first, because Platform throws on web.
 final _isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
 void _showMessage(Object? event) {
-  final navigator = _navigatorKey.currentState;
+  final navigator = appNavigator.currentState;
   if (navigator == null) {
     // The app is not on screen yet (startup): retry after the first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) => _showMessage(event));
@@ -169,7 +171,10 @@ class MyApp extends StatelessWidget {
       builder: (lightTheme, darkTheme) => ValueListenableBuilder(
         valueListenable: AppLocale.notifier,
         builder: (context, locale, _) => MaterialApp(
-          navigatorKey: _navigatorKey,
+          navigatorKey: appNavigator,
+          // The sidebar lives here, outside the pages, so a page change
+          // animates only the page.
+          builder: (context, pages) => AppShell(child: pages!),
           // Phones have little room for the name; wider platforms show it in full.
           title: _isMobile ? 'MKR Unofficial' : 'MyKampus Radio Unofficial',
           theme: lightTheme,

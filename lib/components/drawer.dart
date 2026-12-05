@@ -38,6 +38,34 @@ class Sidebar {
   }
 }
 
+/// Puts the open sidebar beside the pages on wide windows. It wraps the
+/// app's navigator, so the sidebar stays still while pages change.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Sidebar.changes,
+      builder: (context, pages) {
+        if (!Sidebar.isOpen(context)) return pages!;
+        return Row(
+          children: [
+            const DrawerNav(permanent: true),
+            const VerticalDivider(width: 1),
+            Expanded(child: pages!),
+          ],
+        );
+      },
+      // Keeps the navigator and its pages when the sidebar opens or closes.
+      child: KeyedSubtree(key: _pagesKey, child: child),
+    );
+  }
+
+  static final _pagesKey = GlobalKey();
+}
+
 class DrawerNav extends StatelessWidget {
   const DrawerNav({super.key, this.permanent = false});
 
@@ -66,7 +94,7 @@ class DrawerNav extends StatelessWidget {
           ListTile(
             leading: FaIcon(FontAwesomeIcons.headphones, color: kMKRColorMain),
             title: Text(l10n.listenNow),
-            onTap: () => Navigator.pushReplacementNamed(context, Screen.home),
+            onTap: () => _open(context, Screen.home),
           ),
           const Divider(height: 20, thickness: 1),
           Padding(
@@ -154,13 +182,18 @@ class DrawerNav extends StatelessWidget {
           ListTile(
             leading: Icon(Icons.settings, color: kMKRColorMain),
             title: Text(l10n.settings),
-            onTap: () =>
-                Navigator.pushReplacementNamed(context, Screen.settingsScreen),
+            onTap: () => _open(context, Screen.settingsScreen),
           ),
         ],
       ),
     );
   }
+}
+
+/// Shows the page [route]. The sidebar is outside the navigator, so this
+/// goes through [appNavigator]; the drawer closes as its page is replaced.
+void _open(BuildContext context, String route) {
+  appNavigator.currentState?.pushReplacementNamed(route);
 }
 
 void _handleUrl(String url) async {

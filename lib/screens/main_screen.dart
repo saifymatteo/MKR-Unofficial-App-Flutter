@@ -22,14 +22,9 @@ class MainScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Rebuild when the menu button toggles the sidebar.
-    return ListenableBuilder(listenable: Sidebar.changes, builder: _build);
-  }
-
-  Widget _build(BuildContext context, Widget? _) {
+    // The open sidebar on wide windows is drawn by AppShell, outside the page.
     final wide = Sidebar.isWide(context);
-    final open = Sidebar.isOpen(context);
-    final page = Scaffold(
+    return Scaffold(
       // On the player page the display runs up behind a clear title bar.
       extendBodyBehindAppBar: route == Screen.home,
       appBar: AppBar(
@@ -65,14 +60,6 @@ class MainScreen extends StatelessWidget {
           );
         },
       ),
-    );
-    if (!open) return page;
-    return Row(
-      children: [
-        const DrawerNav(permanent: true),
-        const VerticalDivider(width: 1),
-        Expanded(child: page),
-      ],
     );
   }
 }
