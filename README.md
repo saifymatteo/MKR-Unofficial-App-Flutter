@@ -1,50 +1,66 @@
-# MyKampus Radio Unofficial Apps
+# MKR Unofficial
 
-![Demo](https://github.com/saifymatteo/mkr_flutter/blob/master/images/github/MKR_Unofficial_App_Demo.gif)
+![Demo](images/github/MKR_Unofficial_App_Demo.gif)
 
-A clone app of [MyKampus Radio apps](https://play.google.com/store/apps/details?id=info.mykampusradio.station) with the main purpose is to be on multiple platform.
+An unofficial player for [MyKampus Radio](https://www.mykampusradio.com/) (MKR), built with Flutter so it runs on many platforms.
 
 <a href='https://play.google.com/store/apps/details?id=com.saifymatteo.mkr_flutter&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' width=300 /></a>
 
+## Features
+
+- Live MKR radio, with background playback and lock-screen controls on Android.
+- Song title, artist and cover, loaded even before you press Play.
+- 2 stream sources: MKR's own server and FastCast. If one fails, the app switches to the other and remembers it.
+- Player page styles: MKR logo, song cover, audio wave (flat or circular, driven by the live audio), or synced lyrics from [LRCLIB](https://lrclib.net/).
+- Floating player card with volume, mute and a level number.
+- Light, dark, or follow the system theme.
+- English, Bahasa Melayu, 中文 and தமிழ், or follow the phone's language.
+- Sidebar that stays open on wide screens.
+
 ## Platforms
 
-- [Android](https://github.com/saifymatteo/MKR-Unofficial-App-Flutter/releases/latest)
-- iOS
+- [Android](https://github.com/saifymatteo/MKR-Unofficial-App-Flutter/releases/latest) (also on Google Play)
 - [Windows](https://github.com/saifymatteo/MKR-Unofficial-App-Flutter/releases/latest)
-- MacOS
 - [Web](https://mkr.saifulmashuri.com/)
+- iOS and macOS: the code builds, but there is no published release (see Problems).
 
-## Dependecies
+## Dependencies
 
-- [font_awesome_flutter](https://pub.dev/packages/font_awesome_flutter): used for alternative Material icons.
-- [google_fonts](https://pub.dev/packages/google_fonts): used for to set the apps font.
-- [just_audio](https://pub.dev/packages/just_audio): used to manage audio streaming.
-- [just_audio_libwinmedia](https://pub.dev/packages/just_audio_libwinmedia): required for Windows platform for ```just_audio```.
-- [audio_service](https://pub.dev/packages/audio_service): used with ```just_audio``` to add background playback and as well notification on Android.
-- [http](https://pub.dev/packages/http): used to get metadata.
-- [loading_animation_widget](https://pub.dev/packages/loading_animation_widget): used to show animated loading while the Audio player is loading.
-- [url_launcher](https://pub.dev/packages/url_launcher): used to launch url in ```Drawer``` of the app.
-- [adaptive_theme](https://pub.dev/packages/adaptive_theme): used for light and dark mode for the app.
-- [desktop_window](https://pub.dev/packages/desktop_window): used to set Windows minimum and maximum screen size.
+- [flutter_soloud](https://pub.dev/packages/flutter_soloud): plays the audio stream and gives the live spectrum for the audio wave.
+- [audio_service](https://pub.dev/packages/audio_service): background playback, plus the notification and lock-screen controls.
+- [audio_session](https://pub.dev/packages/audio_session): pauses on headphone unplug and calls, and lowers the volume for other apps.
+- [http](https://pub.dev/packages/http): streams the audio and fetches song info and lyrics.
+- [shared_preferences](https://pub.dev/packages/shared_preferences): saves the stream source, player style, volume and language.
+- [adaptive_theme](https://pub.dev/packages/adaptive_theme): light, dark and system theme.
+- [flutter_localizations](https://api.flutter.dev/flutter/flutter_localizations/flutter_localizations-library.html) and [intl](https://pub.dev/packages/intl): translations, with the ARB files in `lib/l10n/`.
+- [google_fonts](https://pub.dev/packages/google_fonts): the app font.
+- [font_awesome_flutter](https://pub.dev/packages/font_awesome_flutter): brand icons in the sidebar.
+- [url_launcher](https://pub.dev/packages/url_launcher): opens the links in the sidebar.
+- [desktop_window](https://pub.dev/packages/desktop_window): sets the minimum and maximum window size on desktop.
 
 ## TODO
 
-- Add audio notification (Windows).
-- Audio stream broken suddenly. Possible [fix](https://github.com/ryanheise/just_audio/issues/4#issuecomment-643762611).
+- Add media controls on Windows (audio_service has no Windows support).
+- Redesign the circular audio wave.
 
-## Problem
+## Problems
 
-- MacOS: unable to notarize the app for now.
-- iOS: unable to create IPA or publish to App Store due to cost
+- macOS: the app cannot be notarized for now.
+- iOS: no IPA or App Store release, because of the cost.
+- Lyrics: many local indie songs are not on LRCLIB, so they show "No lyrics for this song".
+- Lyrics timing: the highlighted line is a guess, because the stream reaches you a few seconds after the server's clock.
 
 ## Technology
 
 - Flutter: `3.47.9`, pinned in `mise.toml` (run `mise install`)
 - Dart: `^3.13.0`
+- Android SDK: `ANDROID_HOME` must point to an SDK with an NDK; flutter_soloud compiles C++ at build time.
 
 ## Compiles
 
 Run `mise install` to get the pinned Flutter version, then `mise exec -- flutter run`.
+
+Debug builds install beside the Play app on the same phone: they use the app ID `com.saifymatteo.mkr_flutter.debug` and the name "MKR Debug".
 
 ### Release
 
