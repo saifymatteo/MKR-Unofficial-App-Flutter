@@ -309,15 +309,22 @@ class _WavePainter extends CustomPainter {
       canvas.drawLine(centre + dir * inner, centre + dir * outer, paint);
     }
 
-    // Idle: a thin circle, so the display is not empty.
-    canvas.drawCircle(
-      centre,
-      ring,
-      Paint()
-        ..shader = shader
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
+    // Idle: a thin circle, so the display is not empty. It fades out as
+    // the bars grow, so it never cuts through them.
+    if (on < 1) {
+      canvas.drawCircle(
+        centre,
+        ring,
+        Paint()
+          ..shader = shader
+          ..colorFilter = ColorFilter.mode(
+            Colors.white.withValues(alpha: 1 - on),
+            BlendMode.dstIn,
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+    }
     if (on == 0) return;
     for (var k = 0; k < 2 * _ringBars; k++) {
       bar(k + 0.5, back, 0.75);
