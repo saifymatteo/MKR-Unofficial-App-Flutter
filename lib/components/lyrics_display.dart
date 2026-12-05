@@ -9,9 +9,10 @@ import 'package:mkr_flutter/utils/radio_source.dart';
 
 final _lyrics = LyricsService();
 
-/// Synced lyrics for the song on air: the line being sung is large and
-/// blue, with the lines around it faded. Songs without synced lyrics show
-/// plain lyrics, or a "no lyrics" note.
+/// Full lyrics for the song on air, in a centred column the user can
+/// scroll. With synced lyrics, the line the app thinks is being sung is
+/// blue and the list follows it, unless the user has just scrolled.
+/// Songs without synced lyrics show plain lyrics, or a "no lyrics" note.
 class LyricsDisplay extends StatelessWidget {
   const LyricsDisplay({
     super.key,
@@ -27,45 +28,55 @@ class LyricsDisplay extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
     return Padding(
       padding: EdgeInsets.fromLTRB(24, top, 24, bottomSpace),
-      child: StreamBuilder<MediaItem?>(
-        stream: audioHandler.mediaItem,
-        builder: (context, snapshot) {
-          final item = snapshot.data;
-          if (item == null ||
-              item.title == kUnknownTitle ||
-              item.artist == null) {
-            return _Note(AppLocalizations.of(context).lyricsNone);
-          }
-          return FutureBuilder(
-            // Keyed by song, so a new song starts a new lookup.
-            key: ValueKey(item.id),
-            future: _lyrics.fetch(
-              title: item.title,
-              artist: item.artist!,
-              duration: item.duration,
-            ),
-            builder: (context, lyrics) {
-              final l10n = AppLocalizations.of(context);
-              // The song name under the note shows which song was checked,
-              // so a new song with no lyrics still looks different.
-              final song = '${item.title} · ${item.artist}';
-              if (lyrics.connectionState != ConnectionState.done) {
-                return _Note(l10n.lyricsLoading, song: song, busy: true);
-              }
-              final found = lyrics.data;
-              if (found == null) return _Note(l10n.lyricsNone, song: song);
-              final started = item.extras?[kStartedAt];
-              if (found.synced.isNotEmpty && started is int) {
-                return _SyncedLyrics(
-                  lines: found.synced,
-                  startedAt: DateTime.fromMillisecondsSinceEpoch(started),
-                );
-              }
-              return _PlainLyrics(found.plain ?? '');
-            },
-          );
-        },
+      child: Center(
+        child: ConstrainedBox(
+          // A readable line length, centred on wide screens.
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: _songLyrics(),
+        ),
       ),
+    );
+  }
+
+  Widget _songLyrics() {
+    return StreamBuilder<MediaItem?>(
+      stream: audioHandler.mediaItem,
+      builder: (context, snapshot) {
+        final item = snapshot.data;
+        if (item == null ||
+            item.title == kUnknownTitle ||
+            item.artist == null) {
+          return _Note(AppLocalizations.of(context).lyricsNone);
+        }
+        return FutureBuilder(
+          // Keyed by song, so a new song starts a new lookup.
+          key: ValueKey(item.id),
+          future: _lyrics.fetch(
+            title: item.title,
+            artist: item.artist!,
+            duration: item.duration,
+          ),
+          builder: (context, lyrics) {
+            final l10n = AppLocalizations.of(context);
+            // The song name under the note shows which song was checked,
+            // so a new song with no lyrics still looks different.
+            final song = '${item.title} · ${item.artist}';
+            if (lyrics.connectionState != ConnectionState.done) {
+              return _Note(l10n.lyricsLoading, song: song, busy: true);
+            }
+            final found = lyrics.data;
+            if (found == null) return _Note(l10n.lyricsNone, song: song);
+            final started = item.extras?[kStartedAt];
+            if (found.synced.isNotEmpty && started is int) {
+              return _SyncedLyrics(
+                lines: found.synced,
+                startedAt: DateTime.fromMillisecondsSinceEpoch(started),
+              );
+            }
+            return _PlainLyrics(found.plain ?? '');
+          },
+        );
+      },
     );
   }
 }
@@ -123,11 +134,14 @@ class _PlainLyrics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.8),
+    return _FadeEdges(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.8),
+        ),
       ),
     );
   }
@@ -144,26 +158,51 @@ class _SyncedLyrics extends StatefulWidget {
 }
 
 class _SyncedLyricsState extends State<_SyncedLyrics> {
-  /// What we hear lags the server's clock by the stream's buffer.
+  /// What we hear lags the server's clock by the stream's buffer. Only a
+  /// guess, so the highlight is a hint and the user can scroll freely.
   static const _streamDelay = Duration(seconds: 3);
 
-  /// Lines shown above and below the current one.
-  static const _around = 3;
+  /// After the user scrolls, wait this long before following again.
+  static const _userHold = Duration(seconds: 5);
 
+  late final List<GlobalKey> _keys = [
+    for (final _ in widget.lines) GlobalKey(),
+  ];
   late Timer _timer;
   int _index = -1;
+  DateTime _userScrolledAt = DateTime(0);
 
   @override
   void initState() {
     super.initState();
     _tick();
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
+    // Jump to the current line once the list has a size.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow(jump: true));
   }
 
   void _tick() {
     final position = DateTime.now().difference(widget.startedAt) - _streamDelay;
     final index = currentLine(widget.lines, position);
-    if (index != _index) setState(() => _index = index);
+    if (index != _index) {
+      setState(() => _index = index);
+      _follow();
+    }
+  }
+
+  /// Scrolls the current line to the middle, unless the user is reading.
+  void _follow({bool jump = false}) {
+    if (_index < 0 || DateTime.now().difference(_userScrolledAt) < _userHold) {
+      return;
+    }
+    final line = _keys[_index].currentContext;
+    if (line == null) return;
+    Scrollable.ensureVisible(
+      line,
+      alignment: 0.5,
+      duration: jump ? Duration.zero : const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
   }
 
   @override
@@ -176,45 +215,70 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var offset = -_around; offset <= _around; offset++)
-          _line(offset, text, scheme),
-      ],
-    );
-  }
-
-  Widget _line(int offset, TextTheme text, ColorScheme scheme) {
-    final i = _index + offset;
-    final words = i >= 0 && i < widget.lines.length ? widget.lines[i].text : '';
-    final current = offset == 0;
-    // Lines fade out with distance from the current one.
-    final fade = 1 - offset.abs() / (_around + 1);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: AnimatedDefaultTextStyle(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-        textAlign: TextAlign.center,
-        style: (current ? text.headlineSmall! : text.titleMedium!).copyWith(
-          fontWeight: current ? FontWeight.w700 : FontWeight.w500,
-          color: current
-              ? kMKRColorMain
-              : scheme.onSurface.withValues(alpha: 0.45 * fade),
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: Text(
-            // An empty lyric line is a music break.
-            words.isEmpty && current ? '♪' : words,
-            key: ValueKey('$i'),
-            textAlign: TextAlign.center,
-            maxLines: current ? 4 : 2,
-            overflow: TextOverflow.ellipsis,
+    final style = text.titleMedium!.copyWith(height: 1.4);
+    return NotificationListener<UserScrollNotification>(
+      // Only drags and wheel scrolls count, not our own auto scroll.
+      onNotification: (_) {
+        _userScrolledAt = DateTime.now();
+        return false;
+      },
+      child: _FadeEdges(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Column(
+            children: [
+              for (var i = 0; i < widget.lines.length; i++)
+                Padding(
+                  key: _keys[i],
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 300),
+                    textAlign: TextAlign.center,
+                    style: i == _index
+                        ? style.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: kMKRColorMain,
+                          )
+                        : style.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: scheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                    // An empty lyric line is a music break.
+                    child: Text(
+                      widget.lines[i].text.isEmpty ? '♪' : widget.lines[i].text,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Fades the top and bottom of a scrolling list into the page.
+class _FadeEdges extends StatelessWidget {
+  const _FadeEdges({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.transparent,
+          Colors.black,
+          Colors.black,
+          Colors.transparent,
+        ],
+        stops: [0, 0.08, 0.92, 1],
+      ).createShader(rect),
+      child: child,
     );
   }
 }
