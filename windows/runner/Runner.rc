@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.saifymatteo" "\0"
-            VALUE "FileDescription", "mkr_flutter" "\0"
+            VALUE "FileDescription", "MKR Unofficial" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "mkr_flutter" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2022 com.saifymatteo. All rights reserved." "\0"
             VALUE "OriginalFilename", "mkr_flutter.exe" "\0"
-            VALUE "ProductName", "mkr_flutter" "\0"
+            VALUE "ProductName", "MKR Unofficial" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

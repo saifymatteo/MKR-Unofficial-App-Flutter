@@ -167,7 +167,7 @@ class MyApp extends StatelessWidget {
         valueListenable: AppLocale.notifier,
         builder: (context, locale, _) => MaterialApp(
           navigatorKey: _navigatorKey,
-          title: 'MyKampus Radio Unofficial',
+          title: 'MKR Unofficial',
           theme: lightTheme,
           darkTheme: darkTheme,
           locale: locale,
