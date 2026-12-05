@@ -61,18 +61,15 @@ void main() {
   });
 
   test('failover tries each source once, starting at the given one', () {
-    const sources = [fastcastSource, inHouseSource];
+    const sources = [fastcastSource, mkrSource];
     expect(failoverOrder(sources, fastcastSource), sources);
-    expect(failoverOrder(sources, inHouseSource), [
-      inHouseSource,
-      fastcastSource,
-    ]);
+    expect(failoverOrder(sources, mkrSource), [mkrSource, fastcastSource]);
   });
 
   test('switch button cycles through the sources', () {
-    const sources = [inHouseSource, fastcastSource];
-    expect(nextSource(sources, inHouseSource), fastcastSource);
-    expect(nextSource(sources, fastcastSource), inHouseSource);
+    const sources = [mkrSource, fastcastSource];
+    expect(nextSource(sources, mkrSource), fastcastSource);
+    expect(nextSource(sources, fastcastSource), mkrSource);
   });
 
   test('fastcast keeps the medium cover as a backup, skips empty URLs', () {

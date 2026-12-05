@@ -51,7 +51,7 @@ class AllSourcesFailed extends SourceEvent {
 }
 
 /// Sources in the order the player tries them. Reorder to change the primary.
-const radioSources = [inHouseSource, fastcastSource];
+const radioSources = [mkrSource, fastcastSource];
 
 /// Old host. Fallback while MKR moves to its own server.
 const fastcastSource = RadioSource(
@@ -64,7 +64,9 @@ const fastcastSource = RadioSource(
 
 /// MKR's own AzuraCast server, as used by mykampusradio.com (Dec 2026).
 /// Hosted in their office, so it can be offline.
-const inHouseSource = RadioSource(
+const mkrSource = RadioSource(
+  // Saved as the user's pick on every install: keep this value, even though
+  // the code and docs call it the MKR stream (docs/adr/0002).
   name: 'in-house',
   label: 'MKR',
   streamUrl: 'https://postiz.tailff2e54.ts.net:8443/listen/mkr/radio.mp3',
