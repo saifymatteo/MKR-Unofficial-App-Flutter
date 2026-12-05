@@ -110,4 +110,10 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get displayWave => 'Gelombang audio';
+
+  @override
+  String get mute => 'Senyap';
+
+  @override
+  String get unmute => 'Nyahsenyap';
 }

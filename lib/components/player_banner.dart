@@ -1,6 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:mkr_flutter/l10n/app_localizations.dart';
+import 'package:mkr_flutter/components/shimmer.dart';
 import 'package:mkr_flutter/utils/constant.dart';
 import 'package:mkr_flutter/utils/player_prefs.dart';
 import 'package:mkr_flutter/utils/radio_source.dart';
@@ -40,7 +41,11 @@ class PlayerBanner extends StatelessWidget {
                       _PlayButton(audioHandler: audioHandler),
                     ],
                   ),
-                  _VolumeSlider(label: l10n.volume),
+                  _VolumeSlider(
+                    label: l10n.volume,
+                    muteLabel: l10n.mute,
+                    unmuteLabel: l10n.unmute,
+                  ),
                 ],
               ),
             ),
@@ -57,31 +62,63 @@ class _Cover extends StatelessWidget {
   final AudioHandler audioHandler;
 
   static const _size = 52.0;
-  static const _logo = Image(
-    image: AssetImage('images/MKR-logo-small-blue.png'),
-    width: _size,
-    height: _size,
-  );
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<MediaItem?>(
       stream: audioHandler.mediaItem,
       builder: (context, snapshot) {
+        // No song info yet: still loading.
+        if (!snapshot.hasData) return const Shimmer(size: _size);
         final art = snapshot.data?.artUri;
+        if (art == null) return const _NoCover(size: _size);
         return ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          child: art == null
-              ? _logo
-              : Image.network(
-                  art.toString(),
-                  width: _size,
-                  height: _size,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _logo,
-                ),
+          child: Image.network(
+            art.toString(),
+            width: _size,
+            height: _size,
+            fit: BoxFit.cover,
+            // Fade the cover in over the shimmer when it arrives.
+            frameBuilder: (_, child, frame, wasSync) => wasSync
+                ? child
+                : AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: frame == null ? const Shimmer(size: _size) : child,
+                  ),
+            errorBuilder: (_, _, _) => const _NoCover(size: _size),
+          ),
         );
       },
+    );
+  }
+}
+
+/// Shown when a song has no cover or the cover fails to load:
+/// a music note on a soft MKR-blue tile.
+class _NoCover extends StatelessWidget {
+  const _NoCover({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [kMKRColorMainLight, kMKRColorMain],
+        ),
+      ),
+      child: Icon(
+        Icons.music_note_rounded,
+        color: Colors.white.withValues(alpha: 0.9),
+        size: size * 0.5,
+      ),
     );
   }
 }
@@ -119,45 +156,9 @@ class _SongText extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: text.bodySmall,
             ),
-            _SourceStatus(audioHandler: audioHandler),
           ],
         );
       },
-    );
-  }
-}
-
-/// "FastCast: Ready", small and grey.
-class _SourceStatus extends StatelessWidget {
-  const _SourceStatus({required this.audioHandler});
-
-  final AudioHandler audioHandler;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return StreamBuilder<dynamic>(
-      stream: audioHandler.customState,
-      builder: (context, source) => StreamBuilder<PlaybackState>(
-        stream: audioHandler.playbackState,
-        builder: (context, snapshot) {
-          final status = switch (snapshot.data?.processingState) {
-            AudioProcessingState.loading => l10n.statusLoading,
-            AudioProcessingState.ready => l10n.statusReady,
-            AudioProcessingState.buffering => l10n.statusBuffering,
-            AudioProcessingState.error => l10n.statusError,
-            _ => l10n.statusIdle,
-          };
-          final name = source.data is RadioSource
-              ? (source.data as RadioSource).label
-              : l10n.statusAudio;
-          return Text(
-            '$name: $status',
-            maxLines: 1,
-            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
-          );
-        },
-      ),
     );
   }
 }
@@ -204,9 +205,15 @@ class _PlayButton extends StatelessWidget {
 }
 
 class _VolumeSlider extends StatelessWidget {
-  const _VolumeSlider({required this.label});
+  const _VolumeSlider({
+    required this.label,
+    required this.muteLabel,
+    required this.unmuteLabel,
+  });
 
   final String label;
+  final String muteLabel;
+  final String unmuteLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -214,14 +221,19 @@ class _VolumeSlider extends StatelessWidget {
       valueListenable: PlayerPrefs.volume,
       builder: (context, volume, _) => Row(
         children: [
-          Icon(
-            volume == 0
-                ? Icons.volume_off_rounded
-                : volume < 0.5
-                ? Icons.volume_down_rounded
-                : Icons.volume_up_rounded,
-            size: 20,
-            color: Colors.grey[600],
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: volume == 0 ? unmuteLabel : muteLabel,
+            onPressed: PlayerPrefs.toggleMute,
+            icon: Icon(
+              volume == 0
+                  ? Icons.volume_off_rounded
+                  : volume < 0.5
+                  ? Icons.volume_down_rounded
+                  : Icons.volume_up_rounded,
+              size: 20,
+              color: Colors.grey[600],
+            ),
           ),
           Expanded(
             child: Slider(

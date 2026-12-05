@@ -141,5 +141,13 @@
   "displayWave": "Audio wave",
   "@displayWave": {
     "description": "Player display option"
+  },
+  "mute": "Mute",
+  "@mute": {
+    "description": "Volume icon tooltip"
+  },
+  "unmute": "Unmute",
+  "@unmute": {
+    "description": "Volume icon tooltip"
   }
 }

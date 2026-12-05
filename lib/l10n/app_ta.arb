@@ -32,5 +32,7 @@
   "playerDisplay": "இயக்கி காட்சி",
   "displayLogo": "MKR சின்னம்",
   "displayCover": "பாடல் அட்டை",
-  "displayWave": "ஒலி அலை"
+  "displayWave": "ஒலி அலை",
+  "mute": "ஒலியடக்கு",
+  "unmute": "ஒலி இயக்கு"
 }

@@ -110,4 +110,10 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get displayWave => 'ஒலி அலை';
+
+  @override
+  String get mute => 'ஒலியடக்கு';
+
+  @override
+  String get unmute => 'ஒலி இயக்கு';
 }

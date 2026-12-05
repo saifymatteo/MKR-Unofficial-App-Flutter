@@ -36,4 +36,18 @@ class PlayerPrefs {
 
   static Future<void> saveVolume() =>
       SharedPreferencesAsync().setDouble(_volumeKey, volume.value);
+
+  /// The level to return to on unmute.
+  static double _beforeMute = 1.0;
+
+  /// Mutes, or restores the level from before the mute.
+  static Future<void> toggleMute() {
+    if (volume.value > 0) {
+      _beforeMute = volume.value;
+      volume.value = 0;
+    } else {
+      volume.value = _beforeMute > 0 ? _beforeMute : 1.0;
+    }
+    return saveVolume();
+  }
 }

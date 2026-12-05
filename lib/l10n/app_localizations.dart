@@ -299,6 +299,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio wave'**
   String get displayWave;
+
+  /// Volume icon tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mute;
+
+  /// Volume icon tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get unmute;
 }
 
 class _AppLocalizationsDelegate

@@ -109,4 +109,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get displayWave => '音频波形';
+
+  @override
+  String get mute => '静音';
+
+  @override
+  String get unmute => '取消静音';
 }
