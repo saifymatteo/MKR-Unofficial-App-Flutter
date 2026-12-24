@@ -14,6 +14,9 @@ updates:
       # Flutter below 3.50, so skip it until that pin moves.
       - dependency-name: adaptive_theme
         versions: [">=3.8.0"]
+      # 9.x returns material_ui types; it lands together with adaptive_theme 3.8.
+      - dependency-name: google_fonts
+        versions: [">=9.0.0"]
 
   # Action versions in .github/workflows/.
   - package-ecosystem: github-actions
